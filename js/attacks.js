@@ -1,0 +1,439 @@
+// 所有攻擊：每種都先有紅色預告，再出手，閃法各不相同，畫面上不放任何文字。
+// 第一關：殺蚊用品（電蚊拍、蚊香、殺蟲劑、捕蚊燈、捲報紙）
+// 第二關：婚禮場景（閃光燈、拉炮、香檳軟木塞、電風扇）
+// 另有「巴掌」：吸同一個部位太久、癢度滿了就會挨一掌。
+const Attacks = (() => {
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+
+  // 點到線段的距離
+  function segDist(px, py, ax, ay, bx, by) {
+    const vx = bx - ax, vy = by - ay, l = vx * vx + vy * vy;
+    const u = l ? clamp(((px - ax) * vx + (py - ay) * vy) / l, 0, 1) : 0;
+    return Math.hypot(px - (ax + u * vx), py - (ay + u * vy));
+  }
+  const angleDiff = (a, b) => ((a - b + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+
+  // 預告時間與出手時間（秒）
+  const TIMING = {
+    swatter: [1.3, 0.6], coil: [1.0, 5], spray: [1.5, 0.9], lamp: [1.0, 3], paper: [1.4, 0.55],
+    flash: [1.3, 0.35], confetti: [1.5, 0.7], cork: [1.1, 1.5], wind: [1.0, 2], slap: [1.0, 0.35]
+  };
+  const LIST = Object.keys(TIMING).filter(k => k !== "slap");
+  const R = { swatter: 130, coil: 165, spray: 115, paper: 470, flash: 185, confetti: 70, cork: 60 };
+
+  // ───────── 產生 ─────────
+  function spawn(G, type, W, H, zone) {
+    const [warn, dur] = TIMING[type];
+    const d = { type, warn, total: warn, dur, t: 0, fired: false };
+    const hx = G.x, hy = G.y, ang = rand(0, Math.PI * 2);
+    const clampX = x => clamp(x, 120, G.mapW - 120), clampY = y => clamp(y, 120, G.mapH - 120);
+    if (type === "slap") {
+      d.zone = zone;
+    } else if (type === "swatter") {
+      d.dir = Math.random() < 0.5 ? 1 : -1;
+      d.y = hy;
+      d.x0 = G.cam.x - 280;
+      d.x1 = G.cam.x + W + 280;
+    } else if (type === "coil") {
+      d.x = clampX(hx + Math.cos(ang) * 580);
+      d.y = clampY(hy + Math.sin(ang) * 580);
+      d.r = 0;
+    } else if (type === "spray" || type === "confetti" || type === "cork") {
+      d.ax = hx + Math.cos(ang) * 780;               // 從畫面外朝角色噴過來
+      d.ay = hy + Math.sin(ang) * 780;
+      d.aim = Math.atan2(hy - d.ay, hx - d.ax);
+    } else if (type === "lamp") {
+      d.x = clampX(hx + Math.cos(ang) * 400);
+      d.y = clampY(hy + Math.sin(ang) * 400);
+    } else if (type === "paper") {
+      d.px = clampX(hx + Math.cos(ang) * 300);
+      d.py = clampY(hy + Math.sin(ang) * 300);
+      d.a0 = Math.atan2(hy - d.py, hx - d.px) - Math.PI / 2;
+    } else if (type === "flash") {
+      d.x = hx; d.y = hy;
+    } else if (type === "wind") {
+      d.dir = Math.random() < 0.5 ? 1 : -1;
+    }
+    return d;
+  }
+
+  // ───────── 更新 ─────────
+  // 回傳 false 表示這個攻擊結束了
+  function update(d, G, dt, hurt) {
+    if (d.warn > 0) { d.warn -= dt; return true; }
+    d.t += dt;
+    const first = !d.fired;
+    d.fired = true;
+    const hit = cause => { if (G.invincible <= 0) hurt(cause); };
+    const shake = v => { if (first) G.shake = Math.max(G.shake, v); };
+
+    switch (d.type) {
+      case "slap": {
+        if (first) {
+          const z = d.zone;
+          z.itch = 25; z.swollen = 3.5; z.slapping = false;
+          shake(0.25);
+          const pad = 34;
+          if (G.x >= z.x - pad && G.x <= z.x + z.w + pad && G.y >= z.y - pad && G.y <= z.y + z.h + pad) hit("slap");
+        }
+        break;
+      }
+      case "swatter": {
+        shake(0.2);
+        const x = swatterX(d);
+        if (Math.abs(G.x - x) < 150 && Math.abs(G.y - d.y) < R.swatter) hit("swatter");
+        break;
+      }
+      case "coil": {
+        d.r = Math.min(R.coil, R.coil * d.t / 0.4);
+        const dx = G.x - d.x, dy = G.y - d.y, l = Math.hypot(dx, dy) || 1;
+        d.x += dx / l * 70 * dt;                       // 慢慢飄向你
+        d.y += dy / l * 70 * dt;
+        if (dist(G.x, G.y, d.x, d.y) < d.r * 0.8) hit("coil");
+        break;
+      }
+      case "spray": {
+        shake(0.12);
+        const bx = d.ax + Math.cos(d.aim) * 1900, by = d.ay + Math.sin(d.aim) * 1900;
+        if (segDist(G.x, G.y, d.ax, d.ay, bx, by) < R.spray) hit("spray");
+        break;
+      }
+      case "lamp": {
+        const dx = d.x - G.x, dy = d.y - G.y, l = Math.hypot(dx, dy) || 1;
+        G.x += dx / l * 470 * dt;                      // 被燈吸過去（吸血中也會被拉走）
+        G.y += dy / l * 470 * dt;
+        G.interrupted = Math.max(G.interrupted, 0.12);
+        if (l < 70) { hit("lamp"); d.t = d.dur; }
+        break;
+      }
+      case "paper": {
+        shake(0.15);
+        const theta = d.a0 + Math.PI * (d.t / d.dur);
+        const dx = G.x - d.px, dy = G.y - d.py;
+        if (Math.hypot(dx, dy) < R.paper && Math.abs(angleDiff(Math.atan2(dy, dx), theta)) < 0.26) hit("paper");
+        break;
+      }
+      case "flash": {
+        if (first) {
+          G.glare = 0.45;
+          shake(0.25);
+          if (dist(G.x, G.y, d.x, d.y) < R.flash) hit("flash");
+        }
+        break;
+      }
+      case "confetti": {
+        shake(0.12);
+        for (const off of [-0.3, 0, 0.3]) {
+          const a = d.aim + off;
+          if (segDist(G.x, G.y, d.ax, d.ay, d.ax + Math.cos(a) * 1900, d.ay + Math.sin(a) * 1900) < R.confetti) hit("confetti");
+        }
+        break;
+      }
+      case "cork": {
+        const p = corkPos(d);
+        if (dist(G.x, G.y, p.x, p.y) < R.cork) hit("cork");
+        break;
+      }
+      case "wind": {
+        G.x += d.dir * 460 * dt;                       // 被風吹著跑（吸血會被打斷）
+        G.interrupted = Math.max(G.interrupted, 0.1);
+        break;
+      }
+    }
+    return d.t < d.dur;
+  }
+
+  const swatterX = d => {
+    const speed = (d.x1 - d.x0) / TIMING.swatter[1];
+    return d.dir > 0 ? d.x0 + speed * d.t : d.x1 - speed * d.t;
+  };
+  const corkPos = d => ({ x: d.ax + Math.cos(d.aim) * 1500 * d.t, y: d.ay + Math.sin(d.aim) * 1500 * d.t });
+
+  // 給自動測試用：這個位置現在會不會被打到（含預告中的範圍）
+  function threat(G, x, y) {
+    for (const d of G.dangers) {
+      switch (d.type) {
+        case "slap": {
+          const z = d.zone;
+          if (x >= z.x - 40 && x <= z.x + z.w + 40 && y >= z.y - 40 && y <= z.y + z.h + 40) return true;
+          break;
+        }
+        case "swatter": if (Math.abs(y - d.y) < R.swatter + 40) return true; break;
+        case "coil": if (dist(x, y, d.x, d.y) < R.coil + 40) return true; break;
+        case "spray": if (segDist(x, y, d.ax, d.ay, d.ax + Math.cos(d.aim) * 1900, d.ay + Math.sin(d.aim) * 1900) < R.spray + 30) return true; break;
+        case "lamp": if (dist(x, y, d.x, d.y) < 560) return true; break;
+        case "paper": {
+          const dx = x - d.px, dy = y - d.py;
+          if (Math.hypot(dx, dy) < R.paper + 30 && Math.abs(angleDiff(Math.atan2(dy, dx), d.a0 + Math.PI / 2)) < Math.PI / 2 + 0.2) return true;
+          break;
+        }
+        case "flash": if (dist(x, y, d.x, d.y) < R.flash + 30) return true; break;
+        case "confetti":
+          for (const off of [-0.3, 0, 0.3]) {
+            const a = d.aim + off;
+            if (segDist(x, y, d.ax, d.ay, d.ax + Math.cos(a) * 1900, d.ay + Math.sin(a) * 1900) < R.confetti + 30) return true;
+          }
+          break;
+        case "cork": if (segDist(x, y, d.ax, d.ay, d.ax + Math.cos(d.aim) * 1900, d.ay + Math.sin(d.aim) * 1900) < R.cork + 30) return true; break;
+      }
+    }
+    return false;
+  }
+
+  // ───────── 繪圖 ─────────
+  function lane(ctx, d, a, half, on, t, blink) {
+    ctx.save();
+    ctx.translate(d.ax, d.ay);
+    ctx.rotate(a);
+    ctx.fillStyle = `rgba(255,23,68,${blink})`;
+    ctx.strokeStyle = "#ff1744";
+    ctx.lineWidth = 5;
+    ctx.setLineDash([22, 14]);
+    ctx.lineDashOffset = -t * 120;
+    ctx.fillRect(0, -half, 1900, half * 2);
+    ctx.strokeRect(0, -half, 1900, half * 2);
+    ctx.restore();
+  }
+
+  function chevrons(ctx, x, y, dir, count, size, color) {
+    ctx.save();
+    ctx.fillStyle = color;
+    for (let i = 0; i < count; i++) {
+      const cx = x + dir * i * size * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - dir * size * 0.5, y - size);
+      ctx.lineTo(cx + dir * size * 0.6, y);
+      ctx.lineTo(cx - dir * size * 0.5, y + size);
+      ctx.lineTo(cx - dir * size * 0.1, y);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // h = { label, hand }：由遊戲主程式提供
+  function draw(ctx, G, t, d, h, W, H) {
+    const on = d.warn <= 0, p = on ? 1 : 1 - d.warn / d.total, c = G.cam;
+    const blink = 0.14 + Math.abs(Math.sin(t * (8 + p * 18))) * 0.24;
+    ctx.save();
+    ctx.setLineDash(on ? [] : [18, 12]);
+    ctx.lineWidth = 6;
+
+    switch (d.type) {
+      case "slap": {
+        const z = d.zone, cx = z.x + z.w / 2, cy = z.y + z.h / 2, s = clamp(z.w / 170, 1.2, 2.6);
+        ctx.fillStyle = `rgba(255,23,68,${blink})`;
+        ctx.strokeStyle = "#ff1744";
+        ctx.beginPath(); ctx.roundRect(z.x - 34, z.y - 34, z.w + 68, z.h + 68, 24); ctx.fill(); ctx.stroke();
+        ctx.globalAlpha = on ? 1 : 0.35 + p * 0.5;
+        h.hand(cx, cy - (on ? 0 : (1 - p) * 300), on ? s * 1.3 : s);
+        break;
+      }
+      case "swatter": {
+        const y0 = d.y - R.swatter, hh = R.swatter * 2;
+        ctx.fillStyle = `rgba(255,23,68,${on ? 0.12 : blink})`;
+        ctx.strokeStyle = "#ff1744";
+        ctx.fillRect(d.x0, y0, d.x1 - d.x0, hh);
+        ctx.strokeRect(d.x0, y0, d.x1 - d.x0, hh);
+        if (!on) {
+          for (let k = 0; k < 6; k++) chevrons(ctx, c.x + 60 + k * 120 + (d.dir > 0 ? 0 : 0), d.y, d.dir, 1, 26, "rgba(255,235,59,0.85)");
+        } else {
+          const x = swatterX(d);
+          ctx.save();
+          ctx.translate(x, d.y);
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#5d4037";                    // 把手
+          ctx.fillRect(d.dir > 0 ? -330 : 90, -22, 240, 44);
+          ctx.fillStyle = "rgba(20,30,60,0.95)";        // 拍面
+          ctx.strokeStyle = "#e1f5fe";
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.roundRect(-90, -135, 180, 270, 40); ctx.fill(); ctx.stroke();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#80d8ff";
+          ctx.beginPath();
+          for (let k = -60; k <= 60; k += 30) { ctx.moveTo(k, -120); ctx.lineTo(k, 120); }
+          for (let k = -105; k <= 105; k += 30) { ctx.moveTo(-80, k); ctx.lineTo(80, k); }
+          ctx.stroke();
+          ctx.strokeStyle = "#fff";                     // 電火花
+          ctx.lineWidth = 4;
+          for (let k = 0; k < 4; k++) {
+            const sx = rand(-80, 80), sy = rand(-120, 120);
+            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + rand(-30, 30), sy + rand(-30, 30)); ctx.lineTo(sx + rand(-30, 30), sy + rand(-30, 30)); ctx.stroke();
+          }
+          ctx.restore();
+        }
+        break;
+      }
+      case "coil": {
+        const r = on ? d.r : 60 + p * 115;
+        if (!on) {
+          ctx.fillStyle = `rgba(255,23,68,${blink * 0.7})`;
+          ctx.strokeStyle = "#ff1744";
+          ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else {
+          for (let k = 0; k < 9; k++) {                 // 煙霧
+            const a = t * 0.8 + k * 0.7, rr = d.r * (0.5 + 0.35 * Math.sin(t * 2 + k));
+            ctx.fillStyle = `rgba(190,190,190,${0.22 + 0.1 * Math.sin(t + k)})`;
+            ctx.beginPath(); ctx.arc(d.x + Math.cos(a) * d.r * 0.45, d.y + Math.sin(a) * d.r * 0.45, rr, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.setLineDash([]);
+        ctx.strokeStyle = "#4e342e";                    // 蚊香的螺旋
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        for (let a = 0; a < Math.PI * 5; a += 0.2) ctx.lineTo(d.x + Math.cos(a + t) * (8 + a * 5), d.y + Math.sin(a + t) * (8 + a * 5));
+        ctx.stroke();
+        ctx.fillStyle = "#ff6d00";
+        ctx.shadowColor = "#ff6d00"; ctx.shadowBlur = 24;
+        ctx.beginPath(); ctx.arc(d.x + Math.cos(Math.PI * 5 + t) * 83, d.y + Math.sin(Math.PI * 5 + t) * 83, 10, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      case "spray": {
+        const bx = d.ax + Math.cos(d.aim) * 1900, by = d.ay + Math.sin(d.aim) * 1900;
+        if (!on) {
+          lane(ctx, d, d.aim, R.spray, on, t, blink);
+        } else {
+          ctx.setLineDash([]);
+          for (let k = 0; k < 26; k++) {                // 噴霧
+            const u = (k + 0.5) / 26, q = (u + t * 1.6) % 1;
+            const x = d.ax + (bx - d.ax) * q, y = d.ay + (by - d.ay) * q;
+            ctx.fillStyle = `rgba(230,255,235,${0.5 - q * 0.25})`;
+            ctx.beginPath(); ctx.arc(x + rand(-30, 30), y + rand(-30, 30), 50 + q * 90, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.save();                                     // 噴霧罐
+        ctx.translate(d.ax, d.ay);
+        ctx.rotate(d.aim);
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#37474f"; ctx.strokeStyle = "#cfd8dc"; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.roundRect(-110, -45, 130, 90, 18); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#e53935"; ctx.fillRect(-60, -45, 36, 90);
+        ctx.fillStyle = "#eceff1"; ctx.fillRect(20, -16, 34, 32);
+        ctx.restore();
+        break;
+      }
+      case "lamp": {
+        const gl = ctx.createRadialGradient(d.x, d.y, 10, d.x, d.y, on ? 520 : 200);
+        gl.addColorStop(0, "rgba(170,100,255,0.55)"); gl.addColorStop(1, "rgba(170,100,255,0)");
+        ctx.fillStyle = gl;
+        ctx.beginPath(); ctx.arc(d.x, d.y, on ? 520 : 200, 0, Math.PI * 2); ctx.fill();
+        if (!on) {
+          ctx.strokeStyle = "#ff1744";
+          ctx.beginPath(); ctx.arc(d.x, d.y, 120 + p * 20, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          ctx.setLineDash([]);
+          for (let k = 0; k < 4; k++) {                 // 往燈收縮的吸力環
+            const q = 1 - ((t * 1.4 + k / 4) % 1);
+            ctx.strokeStyle = `rgba(206,147,216,${q})`;
+            ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.arc(d.x, d.y, 60 + q * 440, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#4a148c"; ctx.strokeStyle = "#e1bee7"; ctx.lineWidth = 6;      // 捕蚊燈
+        ctx.beginPath(); ctx.roundRect(d.x - 38, d.y - 62, 76, 124, 20); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#e040fb";
+        ctx.shadowColor = "#e040fb"; ctx.shadowBlur = 30;
+        ctx.beginPath(); ctx.roundRect(d.x - 22, d.y - 46, 44, 92, 12); ctx.fill();
+        break;
+      }
+      case "paper": {
+        ctx.fillStyle = `rgba(255,23,68,${on ? 0.1 : blink})`;
+        ctx.strokeStyle = "#ff1744";
+        ctx.beginPath();
+        ctx.moveTo(d.px, d.py);
+        ctx.arc(d.px, d.py, R.paper, d.a0, d.a0 + Math.PI);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (on) {
+          const th = d.a0 + Math.PI * (d.t / d.dur);
+          ctx.save();
+          ctx.translate(d.px, d.py);
+          ctx.rotate(th);
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#efe6cf"; ctx.strokeStyle = "#8d6e63"; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.roundRect(30, -34, R.paper - 20, 68, 30); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "#9e9e9e"; ctx.lineWidth = 3;
+          for (let k = -20; k <= 20; k += 13) { ctx.beginPath(); ctx.moveTo(60, k); ctx.lineTo(R.paper - 40, k); ctx.stroke(); }
+          ctx.restore();
+        } else {
+          chevrons(ctx, d.px + Math.cos(d.a0 + Math.PI / 2) * 160, d.py + Math.sin(d.a0 + Math.PI / 2) * 160, 1, 1, 26, "rgba(255,235,59,0.85)");
+        }
+        break;
+      }
+      case "flash": {
+        if (!on) {
+          const r = 380 - (380 - R.flash) * p;
+          ctx.fillStyle = `rgba(255,23,68,${blink * 0.6})`;
+          ctx.strokeStyle = "#ff1744";
+          ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(d.x, d.y, R.flash, 0, Math.PI * 2); ctx.stroke();
+          h.label("📸", d.x, d.y - r - 20, "#fff", 70);
+        } else {
+          const a = 1 - d.t / d.dur;
+          ctx.fillStyle = `rgba(255,255,255,${0.95 * a})`;
+          ctx.beginPath(); ctx.arc(d.x, d.y, R.flash + 60 * (1 - a), 0, Math.PI * 2); ctx.fill();
+        }
+        break;
+      }
+      case "confetti": {
+        for (const off of [-0.3, 0, 0.3]) {
+          const a = d.aim + off;
+          if (!on) lane(ctx, d, a, R.confetti, on, t, blink);
+          else {
+            ctx.setLineDash([]);
+            const cols = ["#ff5252", "#ffd54f", "#69f0ae", "#40c4ff", "#e040fb"];
+            for (let k = 0; k < 40; k++) {
+              const q = (k / 40 + t * 2) % 1, off2 = rand(-R.confetti, R.confetti);
+              const x = d.ax + Math.cos(a) * 1900 * q - Math.sin(a) * off2, y = d.ay + Math.sin(a) * 1900 * q + Math.cos(a) * off2;
+              ctx.fillStyle = cols[k % 5];
+              ctx.save(); ctx.translate(x, y); ctx.rotate(t * 10 + k); ctx.fillRect(-9, -5, 18, 10); ctx.restore();
+            }
+          }
+        }
+        h.label("🎉", d.ax, d.ay, "#fff", 90);
+        break;
+      }
+      case "cork": {
+        const bx = d.ax + Math.cos(d.aim) * 1900, by = d.ay + Math.sin(d.aim) * 1900;
+        if (!on) {
+          ctx.save();
+          ctx.translate(d.ax, d.ay); ctx.rotate(d.aim);
+          ctx.fillStyle = `rgba(255,23,68,${blink})`; ctx.strokeStyle = "#ff1744";
+          ctx.fillRect(0, -50, 1900, 100); ctx.strokeRect(0, -50, 1900, 100);
+          ctx.restore();
+        } else {
+          const q = corkPos(d);
+          ctx.setLineDash([]);
+          for (let k = 1; k < 8; k++) {
+            ctx.fillStyle = `rgba(255,255,255,${0.7 - k * 0.08})`;
+            ctx.beginPath(); ctx.arc(q.x - Math.cos(d.aim) * k * 50, q.y - Math.sin(d.aim) * k * 50, 34 - k * 3, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = "#c8a165"; ctx.strokeStyle = "#5d4037"; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(q.x, q.y, 36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        h.label("🍾", d.ax, d.ay, "#fff", 90);
+        break;
+      }
+      case "wind": {
+        const y = G.y;
+        if (!on) {
+          ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 14);
+          for (let k = -2; k <= 2; k++) chevrons(ctx, G.x - d.dir * 200 + d.dir * 0, y + k * 90, d.dir, 4, 28, "rgba(255,235,59,0.9)");
+        } else {
+          ctx.strokeStyle = "rgba(225,245,254,0.85)";
+          ctx.lineWidth = 6;
+          for (let k = 0; k < 22; k++) {
+            const yy = c.y + ((k * 131) % H), xx = c.x + ((k * 197 + t * 1400 * d.dir) % (W + 400) + (W + 400)) % (W + 400) - 200;
+            ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx - d.dir * 140, yy); ctx.stroke();
+          }
+        }
+        h.label("🌀", c.x + (d.dir > 0 ? 70 : W - 70), c.y + H * 0.5, "#fff", 100);
+        break;
+      }
+    }
+    ctx.restore();
+  }
+
+  return { spawn, update, draw, threat, LIST };
+})();

@@ -26,7 +26,7 @@ const Story = (() => {
 
   function buildShot(kind) {
     const shot = el("div", "shot");
-    if (kind === "bank") shot.append(el("div", "starfield"), el("img", "bg bank", Art.src("bank")));
+    if (kind === "galaxy") shot.append(el("img", "bg", Art.src("galaxy")));
     if (kind === "ade") shot.append(el("img", "bg", Art.src("space")), el("img", "ade", Art.src("ade")));
     if (kind === "voyage") shot.append(el("img", "bg", Art.src("space")), el("img", "planet", Art.src("planet")), el("img", "ship", Art.src("ship")));
     if (kind === "relief") {

@@ -49,7 +49,7 @@ img { -webkit-user-drag: none; }
 .shot .team img { width: min(22%, 24vmin); margin: 0 -1%; animation: bob 1s ease-in-out infinite alternate; }
 /* 直式手機：宇宙銀河整棟縮進畫面，不要裁到兩側 */
 @media (orientation: portrait) {
-  .shot .bg.bank, .shot .bg.wide { width: 180%; left: -40%; object-fit: contain; -webkit-mask-image: linear-gradient(transparent 22%, #000 36%, #000 64%, transparent 78%); mask-image: linear-gradient(transparent 22%, #000 36%, #000 64%, transparent 78%); }
+  .shot .bg.wide { width: 180%; left: -40%; object-fit: contain; -webkit-mask-image: linear-gradient(transparent 22%, #000 36%, #000 64%, transparent 78%); mask-image: linear-gradient(transparent 22%, #000 36%, #000 64%, transparent 78%); }
   .shot.relief { background: linear-gradient(#2a6cb8, #7fd0f5 45%, #2a6cb8); }
   .shot.relief .team { bottom: 27%; }
 }
@@ -102,15 +102,6 @@ img { -webkit-user-drag: none; }
 #say { position: absolute; z-index: 40; left: 50%; top: 10.5%; transform: translateX(-50%); width: max-content; max-width: 80%; padding: 8px 15px; border-radius: 20px; border: 3px solid #3949ab; background: #fff; color: #1a1226; font-size: 15px; font-weight: 900; text-align: center; pointer-events: none; opacity: 0; }
 #say.show { animation: say 2.4s ease both; }
 @keyframes say { 0% { opacity: 0; scale: .5; } 10%, 80% { opacity: .95; scale: 1; } 100% { opacity: 0; scale: 1; } }
-
-/* 長輩圖 */
-#greeting { position: absolute; z-index: 42; width: min(64%, 290px); padding: 20px 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; border: 6px solid #ffd600; border-radius: 10px; background: radial-gradient(circle at 50% 30%, #fff59d, #ff80ab 55%, #7c4dff); box-shadow: 0 10px 30px rgba(0,0,0,.6); animation: greet .35s cubic-bezier(.2,1.7,.4,1) both; }
-@keyframes greet { from { scale: 0; } }
-#greet-icon { font-size: 52px; line-height: 1.1; }
-#greet-title { font-family: "DFKai-SB", "BiauKai", "Microsoft JhengHei", serif; font-size: clamp(34px, 10vw, 52px); color: #d50000; text-shadow: -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff, 0 4px 8px rgba(0,0,0,.4); }
-#greet-sub { font-size: 17px; font-weight: 900; color: #ffff00; text-shadow: 1px 1px 3px #4a148c, 0 0 6px #4a148c; }
-#greet-close { position: absolute; right: -14px; top: -14px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #fff; background: #212121; font-size: 18px; }
-#greet-share { margin-top: 4px; padding: 9px 20px; border: 2px solid #fff; border-radius: 22px; background: #00c853; font-size: 16px; font-weight: 900; }
 
 /* 大招：點擊召喚基友 */
 #cutin { position: absolute; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(8,0,24,.9); overflow: hidden; }

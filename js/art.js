@@ -128,49 +128,19 @@ const Art = (() => {
       pads + head + glove(lh, h.color) + glove(rh, h.color) + needle);
   }
 
-  // ───────── 干擾道具 ─────────
-  function slipperSVG() {
-    return wrap(200, 300, `
-      <path d="M100 6 Q182 8 186 84 Q188 130 168 176 Q154 214 166 250 Q162 294 100 296 Q38 294 34 250 Q46 214 32 176 Q12 130 14 84 Q18 8 100 6Z" fill="#1565c0" stroke="#0a2a55" stroke-width="7"/>
-      <path d="M100 20 Q168 22 172 86 Q173 128 154 174 Q140 214 152 247 Q148 278 100 280 Q52 278 48 247 Q60 214 46 174 Q27 128 28 86 Q32 22 100 20Z" fill="#fafafa"/>
-      <path d="M96 72 Q52 112 38 184 M104 72 Q148 112 162 184" fill="none" stroke="#0a2a55" stroke-width="27" stroke-linecap="round"/>
-      <path d="M96 72 Q52 112 38 184 M104 72 Q148 112 162 184" fill="none" stroke="#1e88e5" stroke-width="17" stroke-linecap="round"/>
-      <circle cx="100" cy="68" r="14" fill="#1e88e5" stroke="#0a2a55" stroke-width="6"/>
-      <text x="100" y="236" font-size="28" text-anchor="middle" fill="#90a4ae" font-family="sans-serif" font-weight="900">阿嬤牌</text>`);
-  }
-
   // ───────── 劇情場景 ─────────
-  function bankSVG() {
-    let columns = "";
-    for (let i = 0; i < 7; i++) {
-      const x = 470 + i * 104;
-      columns += `<rect x="${x}" y="418" width="42" height="232" fill="url(#gold)"/><rect x="${x - 9}" y="404" width="60" height="18" fill="#ffe9a8"/><rect x="${x - 9}" y="648" width="60" height="18" fill="#ffe9a8"/>`;
-    }
-    const r = seeded(77);
-    let coins = "";
-    for (let i = 0; i < 26; i++) {
-      const x = r() * 1600, y = 120 + r() * 700, s = 9 + r() * 20;
-      coins += `<g opacity="0.85"><ellipse cx="${x}" cy="${y}" rx="${s}" ry="${s * (0.4 + r() * 0.6)}" fill="url(#gold)" stroke="#fff3c4" stroke-width="2"/><text x="${x}" y="${y + s * 0.3}" font-size="${s}" text-anchor="middle" fill="#8a6416" font-family="sans-serif" font-weight="bold">$</text></g>`;
-    }
+  function galaxySVG() {
+    const arms = [0, 60, 120].map(a => `<ellipse cx="800" cy="440" rx="700" ry="130" fill="url(#arm)" transform="rotate(${a} 800 440)" opacity="0.5"/>`).join("");
     return wrap(1600, 900, `
       <defs>
-        <radialGradient id="neb" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#3b2a78"/><stop offset="0.55" stop-color="#141042"/><stop offset="1" stop-color="#04030f"/></radialGradient>
-        <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b5"/><stop offset="0.5" stop-color="#d9a62e"/><stop offset="1" stop-color="#8a6416"/></linearGradient>
-        <radialGradient id="halo"><stop offset="0" stop-color="#ffd76a" stop-opacity="0.55"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="neb" cx="50%" cy="48%" r="75%"><stop offset="0" stop-color="#4a2a8a"/><stop offset="0.5" stop-color="#150f46"/><stop offset="1" stop-color="#03020c"/></radialGradient>
+        <radialGradient id="arm"><stop offset="0" stop-color="#e1bee7" stop-opacity="0.9"/><stop offset="0.6" stop-color="#7e57c2" stop-opacity="0.5"/><stop offset="1" stop-color="#7e57c2" stop-opacity="0"/></radialGradient>
+        <radialGradient id="core"><stop offset="0" stop-color="#fff8e1"/><stop offset="0.25" stop-color="#ffd54f"/><stop offset="1" stop-color="#ffb300" stop-opacity="0"/></radialGradient>
       </defs>
-      <rect width="1600" height="900" fill="url(#neb)"/>${stars(1600, 900, 340, 11)}
-      <ellipse cx="330" cy="240" rx="380" ry="120" fill="#c14fd6" opacity="0.14" transform="rotate(-18 330 240)"/>
-      <ellipse cx="1300" cy="640" rx="420" ry="130" fill="#35c3e8" opacity="0.13" transform="rotate(-18 1300 640)"/>
-      <ellipse cx="800" cy="470" rx="560" ry="370" fill="url(#halo)"/>
-      <path d="M800 190 L1220 372 H380Z" fill="url(#gold)" stroke="#fff3c4" stroke-width="5"/>
-      <circle cx="800" cy="298" r="48" fill="#1b1450" stroke="#fff3c4" stroke-width="6"/>
-      <text x="800" y="320" font-size="62" text-anchor="middle" fill="#ffe9a8" font-family="sans-serif" font-weight="bold">∞</text>
-      <rect x="400" y="368" width="800" height="40" fill="#c99a2c"/>
-      <text x="800" y="397" font-size="30" text-anchor="middle" fill="#231a05" font-family="sans-serif" font-weight="900" letter-spacing="14">宇宙銀河</text>
-      ${columns}
-      <rect x="745" y="520" width="110" height="130" rx="55" fill="#120c35" stroke="#ffe9a8" stroke-width="4"/>
-      <rect x="390" y="664" width="820" height="30" fill="#c99a2c"/><rect x="350" y="694" width="900" height="30" fill="#a87d1f"/><rect x="310" y="724" width="980" height="30" fill="#86621a"/>
-      ${coins}`);
+      <rect width="1600" height="900" fill="url(#neb)"/>${stars(1600, 900, 380, 11)}
+      ${arms}
+      <ellipse cx="800" cy="440" rx="230" ry="150" fill="url(#core)" opacity="0.9"/>
+      <circle cx="800" cy="440" r="46" fill="#fffde7"/>`);
   }
 
   function spaceSVG() {
@@ -351,17 +321,14 @@ const Art = (() => {
 
   async function loadAll() {
     const jobs = [
-      resolve("bank", "bank", bankSVG()),
+      resolve("galaxy", "galaxy", galaxySVG()),
       resolve("space", "space", spaceSVG()),
       resolve("planet", "planet", planetSVG()),
       resolve("ship", "ship", shipSVG()),
       resolve("ade", "ade", adeSVG()),
       resolve("relief", "relief", reliefSVG()),
       resolve("level1", "level1", level1SVG()),
-      resolve("level2", "level2", level2SVG()),
-      resolve("slipper", "slipper", slipperSVG()),
-      resolve("frog1", "frog1"), resolve("frog2", "frog2"),
-      resolve("bird1", "bird1"), resolve("bird2", "bird2")
+      resolve("level2", "level2", level2SVG())
     ];
     CONFIG.heroes.forEach(h => {
       jobs.push((async () => {

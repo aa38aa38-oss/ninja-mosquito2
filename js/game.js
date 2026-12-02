@@ -6,8 +6,8 @@ const Game = (() => {
 
   const W = 720;                       // 畫面寬度（遊戲座標），整體等比縮放
   let H = 1280;                        // 畫面高度，隨手機長寬比加長 (1280~1560)
-  const MAP_W = 2200;                  // 地圖寬度：照片放大成這麼寬，畫面只看得到約 1/3
-  const HERO = 178, SPEED = 640;
+  const MAP_W = 3520;                  // 地圖寬度：照片放大成這麼寬，畫面一次只看得到約 1/5
+  const HERO = 178, SPEED = 860;
   const MINI_W = 150;
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -37,7 +37,8 @@ const Game = (() => {
       bag: [], hazardT: 4,
       hot: null, hotLeft: 0, hotT: 4,
       cur: null, sucking: null, depth: 0, bitten: false, gain: 0, textT: 0, rippleT: 0, poisonT: 0,
-      invincible: 0, dizzy: 0, stuck: 0, greet: 0, interrupted: 0,
+      invincible: 0, dizzy: 0, stuck: 0, interrupted: 0, glare: 0, zoneVis: 0,
+      body: L.body ? { x: L.body[0] * mapW, y: L.body[1] * mapH, w: L.body[2] * mapW, h: L.body[3] * mapH } : null,
       shake: 0, freeze: 0, flash: 0,
       phase: "play", phaseT: 0, summoned: 0, deadT: 0,
       hurts: 0, bestDepth: 0,
@@ -46,7 +47,6 @@ const Game = (() => {
     snapCamera();
     makeMini();
     releaseInput();
-    closeGreeting();
     $("cutin").classList.add("hidden");
     $("say").className = "";
     updateButtons();
@@ -79,7 +79,6 @@ const Game = (() => {
   }
   function leave() {
     $("dialog").classList.add("hidden");
-    closeGreeting();
     G = null;
     handlers.onHome();
   }
@@ -96,6 +95,14 @@ const Game = (() => {
     const t = camTarget(), k = 1 - Math.pow(0.0005, dt);
     G.cam.x += (t.x - G.cam.x) * k;
     G.cam.y += (t.y - G.cam.y) * k;
+  }
+
+  // 區塊格子只有蚊子飛到彥棠身上才會浮現，離開就淡出
+  function updateZoneVis(dt) {
+    let target = 1;
+    const b = G.body, m = 160;
+    if (b && G.phase !== "fire") target = (G.x > b.x - m && G.x < b.x + b.w + m && G.y > b.y - m && G.y < b.y + b.h + m) ? 1 : 0;
+    G.zoneVis += (target - G.zoneVis) * Math.min(1, dt * 4);
   }
 
   // 小地圖：整張照片縮圖，只有飛過的地方會亮起來（探索迷霧）
@@ -125,104 +132,29 @@ const Game = (() => {
     }
   }
 
-  // ───────── 長輩圖：蓋住畫面，要自己按 ✕ ─────────
-  function showGreeting() {
-    const g = pick(CONFIG.jokes.greeting), card = $("greeting");
-    $("greet-icon").textContent = g.icon;
-    $("greet-title").textContent = g.title;
-    $("greet-sub").textContent = g.sub;
-    card.style.left = rand(8, 28) + "%";
-    card.style.top = rand(24, 44) + "%";
-    card.style.rotate = rand(-8, 8) + "deg";
-    card.classList.remove("hidden");
-    G.greet = 5;
-  }
-  function closeGreeting() {
-    $("greeting").classList.add("hidden");
-    if (G) G.greet = 0;
-  }
-  function shareGreeting() {
-    if (!G || G.paused || G.phase !== "play" || G.greet <= 0) return;
-    closeGreeting();
-    spawnHazard("slipper");
-  }
-
-  // ───────── 干擾 ─────────
+  // ───────── 干擾（各種攻擊的細節在 attacks.js）─────────
   function nextHazard() {
     if (!G.bag.length) G.bag = [...G.L.hazards].sort(() => Math.random() - 0.5);
     return G.bag.shift();
   }
 
   function spawnHazard(type = nextHazard()) {
-    if (CONFIG.dangers[type]) {
-      const time = CONFIG.dangers[type].time;
-      G.dangers.push({ type, x: G.x, y: G.y, warn: time, total: time, active: 0.35, done: false });
-      return;
-    }
-    if (type === "greeting") return showGreeting();
-    const left = Math.random() < 0.5;
-    const it = { type, x: left ? G.cam.x - 90 : G.cam.x + W + 90, y: G.cam.y + rand(180, H - 320), vx: 0, vy: 0, r: 50, t: 0 };
-    if (type === "frog") { it.vx = left ? 230 : -230; it.vy = -200; }
-    else if (type === "bird") {
-      const aim = Math.atan2(G.y - it.y, G.x - it.x) + rand(-0.2, 0.2);
-      it.vx = Math.cos(aim) * 430; it.vy = Math.sin(aim) * 430; it.r = 44;
-    }
-    G.items.push(it);
-  }
-
-  function updateItems(dt) {
-    const c = G.cam;
-    G.items = G.items.filter(it => {
-      it.t += dt;
-      if (it.type === "frog") {                          // 一跳一跳
-        it.vy += 520 * dt;
-        if (it.y > G.y + 40 && it.vy > 0 && it.t < 3.5) it.vy = -rand(300, 420);
-      }
-      it.x += it.vx * dt;
-      it.y += it.vy * dt;
-      if (Math.hypot(G.x - it.x, G.y - it.y) < it.r + 22 && G.invincible <= 0) {
-        const lost = Math.min(G.blood, 8);
-        G.blood -= lost;
-        G.invincible = 0.9;
-        G.interrupted = 0.5;
-        G.shake = 0.25;
-        if (lost > 0) text(G.x, G.y - 90, `-${Math.round(lost)}%`, "#ea80fc", 40, 1);
-        burst(G.x, G.y, "#ff1744", 18);
-        return false;
-      }
-      const off = it.x < c.x - 260 || it.x > c.x + W + 260 || it.y < c.y - 260 || it.y > c.y + H + 260;
-      return it.t < 9 && !(off && it.t > 1.5);
-    });
+    G.dangers.push(Attacks.spawn(G, type, W, H));
   }
 
   const inRect = (z, x, y, pad = 0) => x >= z.x - pad && x <= z.x + z.w + pad && y >= z.y - pad && y <= z.y + z.h + pad;
 
   function updateDangers(dt) {
-    G.dangers = G.dangers.filter(d => {
-      if (d.warn > 0) { d.warn -= dt; return true; }
-      d.active -= dt;
-      if (!d.done) {
-        d.done = true;
-        G.shake = Math.max(G.shake, 0.22);
-        const hit =
-          d.type === "slap" ? inRect(d.zone, G.x, G.y, 34) :
-          d.type === "slipper" ? Math.hypot(G.x - d.x, G.y - d.y) < 110 :
-          d.type === "meeting" ? Math.hypot(G.x - d.x, G.y - d.y) < 150 :
-          Math.abs(G.x - d.x) < (d.type === "sigh" ? 150 : 115);
-        if (d.type === "slap") { d.zone.itch = 25; d.zone.swollen = 3.5; d.zone.slapping = false; }
-        if (hit && G.invincible <= 0) {
-          if (d.type === "meeting") { G.stuck = 1.8; }
-          else hurt(d.type);
-        }
-      }
-      return d.active > 0;
-    });
+    G.dangers = G.dangers.filter(d => Attacks.update(d, G, dt, hurt));
+    G.x = clamp(G.x, 40, G.mapW - 40);
+    G.y = clamp(G.y, 40, G.mapH - 40);
   }
 
   function hurt(cause) {
     if (G.invincible > 0 || G.phase !== "play") return;
     G.hp--;
     G.hurts++;
+    (G.hurtLog = G.hurtLog || []).push(cause);
     G.invincible = 1.4;
     G.interrupted = 0.6;
     G.shake = 0.4;
@@ -235,7 +167,6 @@ const Game = (() => {
     G.phase = "dead";
     G.sucking = null;
     releaseInput();
-    closeGreeting();
     updateButtons();
     const run = G;
     setTimeout(() => {
@@ -313,8 +244,7 @@ const Game = (() => {
     }
     if (zone.itch >= 100 && !zone.slapping) {
       zone.slapping = true;
-      const time = CONFIG.dangers.slap.time;
-      G.dangers.push({ type: "slap", zone, x: zone.x + zone.w / 2, y: zone.y + zone.h / 2, warn: time, total: time, active: 0.35, done: false });
+      G.dangers.push(Attacks.spawn(G, "slap", W, H, zone));
     }
   }
 
@@ -330,7 +260,7 @@ const Game = (() => {
     if (G.hot) {
       if ((G.hotLeft -= dt) <= 0) { G.hot = null; G.hotT = 4; }
     } else if ((G.hotT -= dt) <= 0) {
-      const list = G.zones.filter(z => !z.poison && !z.neutral && z.blood > 40 && z.swollen <= 0 && Math.hypot(z.x + z.w / 2 - G.x, z.y + z.h / 2 - G.y) < 1300);
+      const list = G.zones.filter(z => !z.poison && !z.neutral && z.blood > 40 && z.swollen <= 0 && Math.hypot(z.x + z.w / 2 - G.x, z.y + z.h / 2 - G.y) < 2000);
       if (list.length) { G.hot = pick(list); G.hotLeft = 6; }
       else G.hotT = 2;
     }
@@ -345,7 +275,6 @@ const Game = (() => {
     G.summoned = 0;
     stopSuck();
     releaseInput();
-    closeGreeting();
     const buddies = CONFIG.heroes.map((h, i) => i).filter(i => i !== G.heroIndex);
     const card = (i, leader) => {
       const h = CONFIG.heroes[i], b = document.createElement("button");
@@ -433,7 +362,6 @@ const Game = (() => {
     G.dangers = [];
     $("cutin").classList.add("hidden");
     releaseInput();
-    closeGreeting();
     G.shake = 0.8;
     for (const z of G.zones) {
       if (z.x + z.w > G.cam.x && z.x < G.cam.x + W && z.y + z.h > G.cam.y && z.y < G.cam.y + H) burst(z.x + z.w / 2, z.y + z.h / 2, "#fff", 10, 380);
@@ -466,6 +394,7 @@ const Game = (() => {
     for (const b of G.bites) b.t += dt;
     G.shake = Math.max(0, G.shake - dt);
     G.flash = Math.max(0, G.flash - dt);
+    G.glare = Math.max(0, G.glare - dt);
   }
 
   function update(dt) {
@@ -481,6 +410,7 @@ const Game = (() => {
     else if (G.phase === "cheer") { if ((G.phaseT -= dt) <= 0) win(); }
     else if (G.phase === "dead") G.deadT += dt;
     if (G && G.phase !== "won") {
+      updateZoneVis(dt);
       followCamera(dt);
       exploreMini();
       updateButtons();
@@ -489,7 +419,6 @@ const Game = (() => {
 
   function updatePlay(dt) {
     for (const k of ["invincible", "dizzy", "stuck", "interrupted"]) G[k] = Math.max(0, G[k] - dt);
-    if (G.greet > 0 && (G.greet -= dt) <= 0) closeGreeting();
 
     // 移動：吸血中固定在區塊上
     const has = (...k) => k.some(x => input.keys.has(x));
@@ -521,8 +450,6 @@ const Game = (() => {
       spawnHazard();
       G.hazardT = G.L.every * (G.blood > 60 ? 0.78 : 1) * rand(0.85, 1.15);
     }
-    updateItems(dt);
-    if (G.phase !== "play") return;
     updateDangers(dt);
   }
 
@@ -616,7 +543,6 @@ const Game = (() => {
     if (G.phase === "play" || G.phase === "fire") drawZones(t);
     drawRipples();
     drawDangers(t);
-    drawItems(t);
     if (G.phase === "fire") drawSquad(t);
     else drawHero(t);
     drawEffects();
@@ -624,6 +550,7 @@ const Game = (() => {
 
     drawHud(t);
     if (G.flash > 0) { ctx.fillStyle = `rgba(255,0,40,${G.flash})`; ctx.fillRect(-40, -40, W + 80, H + 80); }
+    if (G.glare > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, G.glare * 2.2)})`; ctx.fillRect(-40, -40, W + 80, H + 80); }
     ctx.restore();
   }
 
@@ -697,6 +624,14 @@ const Game = (() => {
 
   // 部位區塊：框色＝等級，紅色液面＝剩多少血，下方條＝癢度
   function drawZones(t) {
+    if (G.zoneVis < 0.03) return;
+    ctx.save();
+    ctx.globalAlpha = G.zoneVis;
+    drawZonesInner(t);
+    ctx.restore();
+  }
+
+  function drawZonesInner(t) {
     const aimed = G.phase === "play" ? zoneAt(G.x, G.y) : null, c = G.cam;
     for (const z of G.zones) {
       if (z.x + z.w < c.x - 60 || z.x > c.x + W + 60 || z.y + z.h < c.y - 60 || z.y > c.y + H + 60) continue;
@@ -780,54 +715,8 @@ const Game = (() => {
   }
 
   function drawDangers(t) {
-    const c = G.cam;
-    for (const d of G.dangers) {
-      const info = CONFIG.dangers[d.type], on = d.warn <= 0, p = on ? 1 : 1 - d.warn / d.total;
-      const blink = 0.16 + Math.abs(Math.sin(t * (8 + p * 18))) * 0.24;
-      ctx.save();
-      ctx.fillStyle = `rgba(255,23,68,${blink})`;
-      ctx.strokeStyle = "#ff1744";
-      ctx.lineWidth = 6;
-      ctx.setLineDash(on ? [] : [18, 12]);
-      if (d.type === "slap") {
-        const z = d.zone, cx = z.x + z.w / 2, cy = z.y + z.h / 2, s = clamp(z.w / 170, 1.2, 2.6);
-        ctx.beginPath();
-        ctx.roundRect(z.x - 34, z.y - 34, z.w + 68, z.h + 68, 24);
-        ctx.fill(); ctx.stroke();
-        ctx.globalAlpha = on ? 1 : 0.35 + p * 0.5;
-        hand(cx, cy - (on ? 0 : (1 - p) * 300), on ? s * 1.3 : s);
-        ctx.globalAlpha = 1;
-      } else if (d.type === "slipper") {
-        ctx.beginPath(); ctx.arc(d.x, d.y, 110, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        if (on) sprite("slipper", d.x, d.y, 200, 300, -0.35);
-        else { ctx.globalAlpha = 0.3 + p * 0.5; sprite("slipper", d.x, d.y - (1 - p) * 340, 160, 240, -0.35 + (1 - p) * 4); ctx.globalAlpha = 1; }
-      } else if (d.type === "meeting") {
-        ctx.fillStyle = on ? "rgba(255,193,7,0.75)" : `rgba(255,193,7,${blink})`;
-        ctx.strokeStyle = "#ffca28";
-        ctx.beginPath(); ctx.arc(d.x, d.y, 150, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        label("📅", d.x, d.y - 36, "#fff", 80);
-      } else {
-        const half = d.type === "sigh" ? 150 : 115;
-        if (on) ctx.fillStyle = "rgba(190,230,255,0.72)";
-        ctx.fillRect(d.x - half, c.y - 20, half * 2, H + 40);
-        ctx.strokeRect(d.x - half, c.y - 20, half * 2, H + 40);
-        if (on) for (let i = 0; i < 28; i++) label("💦", d.x + Math.sin(i * 7.7) * half, c.y + (i * 143 + t * 2200) % H, "#fff", 34);
-      }
-      ctx.restore();
-      if (d.type !== "slap") label(on ? info.hit : `⚠ ${info.warn}`, d.x, (d.type === "sneeze" || d.type === "sigh" ? c.y + 220 : d.y - 160), on ? "#fff" : "#ffeb3b", on ? 66 : 34);
-    }
-  }
-
-  function drawItems(t) {
-    for (const it of G.items) {
-      const frog = it.type === "frog";
-      let key = frog ? (it.vy < 0 ? "frog2" : "frog1") : (Math.floor(it.t * 12) % 2 ? "bird2" : "bird1");
-      ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.7)";
-      ctx.shadowBlur = 18;
-      sprite(key, it.x, it.y, frog ? 128 : 112, frog ? 110 : 100, 0, it.vx < 0);
-      ctx.restore();
-    }
+    const h = { label, hand };
+    for (const d of G.dangers) Attacks.draw(ctx, G, t, d, h, W, H);
   }
 
   // 畫指定隊員的動作圖，以重心為基準（資料來自 sprites.js）
@@ -1029,8 +918,6 @@ const Game = (() => {
   suckBtn.addEventListener("lostpointercapture", suckEnd);
 
   $("btn-ult").addEventListener("pointerdown", e => { e.preventDefault(); ultimate(); });
-  $("greet-close").addEventListener("pointerdown", e => { e.preventDefault(); if (G && !G.paused) closeGreeting(); });
-  $("greet-share").addEventListener("pointerdown", e => { e.preventDefault(); shareGreeting(); });
   $("screen-game").addEventListener("contextmenu", e => e.preventDefault());
   $("btn-pause").addEventListener("click", pause);
 
@@ -1050,6 +937,7 @@ const Game = (() => {
   return {
     init: h => { handlers = h; },
     start, update, render, ultimate, summonNext, spawnHazard, zoneAt,
+    threat: (x, y) => Attacks.threat(G, x, y),
     get state() { return G; },
     input
   };

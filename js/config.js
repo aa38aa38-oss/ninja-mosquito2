@@ -5,7 +5,7 @@ const CONFIG = {
   // 開場劇情：每個 scene 的 lines 會一行一行慢慢打出來
   intro: [
     {
-      scene: "bank",
+      scene: "galaxy",
       caption: "宇宙銀河 ・ 訂單受理中心",
       lines: [
         "公元 2026 年 12 月 21 日",
@@ -45,7 +45,7 @@ const CONFIG = {
       ]
     },
     {
-      scene: "bank",
+      scene: "galaxy",
       caption: "宇宙銀河 ・ 訂單受理中心",
       lines: [
         "宇宙銀河通知：訂單已完成。",
@@ -83,13 +83,14 @@ const CONFIG = {
       name: "任務一：吸出頭痛",
       image: "level1",
       start: [0.10, 0.07],
+      body: [0.08, 0.26, 0.78, 0.72],
       head: [0.713, 0.352],
       tag: { text: "彥棠", at: [0.713, 0.255] },
       meter: "頭痛吸出量",
       color: "#ff3d3d",
       brief: "幫彥棠把頭痛吸出來。\n\n照片很大，你只看得到一小角。\n左上角的小地圖會顯示你的位置，去找彥棠的身體部位吧。\n\n📱 手機：拖曳飛行，按住右下【吸血】\n🖱 電腦：滑鼠移動飛行，按住左鍵吸血\n☠ 薑餅車和雙腳不能吸",
-      every: 2.6,
-      hazards: ["slipper", "greeting", "sneeze", "bird"],
+      every: 3.4,
+      hazards: ["swatter", "coil", "spray", "lamp", "paper"],
       zones: [
         { name: "額頭", grade: 3, rect: [0.6453, 0.3148, 0.1534, 0.0508] },
         { name: "左臉頰", grade: 3, rect: [0.6137, 0.4333, 0.0993, 0.0542] },
@@ -111,13 +112,14 @@ const CONFIG = {
       name: "任務二：吸出壓力",
       image: "level2",
       start: [0.10, 0.06],
+      body: [0.33, 0.25, 0.32, 0.70],
       head: [0.536, 0.319],
       tag: { text: "彥棠", at: [0.536, 0.265] },
       meter: "壓力吸出量",
       color: "#e040fb",
       brief: "幫彥棠把壓力吸出來。\n\n中間穿灰西裝的是彥棠，只有他的身體有血。\n小地圖會顯示你的位置。\n\n☠ 皮鞋不能吸",
-      every: 2.4,
-      hazards: ["meeting", "frog", "slipper", "bird", "greeting", "sigh"],
+      every: 3.0,
+      hazards: ["flash", "confetti", "cork", "wind", "swatter"],
       zones: [
         { name: "額頭", grade: 3, rect: [0.4848, 0.2897, 0.1017, 0.0309] },
         { name: "臉頰", grade: 3, rect: [0.4848, 0.336, 0.1017, 0.0376] },
@@ -136,30 +138,18 @@ const CONFIG = {
     }
   ],
 
-  // 紅色警告攻擊
-  dangers: {
-    slipper: { warn: "藍白拖鎖定", hit: "啪！！", time: 1.0 },
-    slap: { warn: "好癢！要拍了", hit: "啪！！", time: 0.9 },
-    sneeze: { warn: "彥棠要打噴嚏了", hit: "哈啾！！", time: 1.25 },
-    sigh: { warn: "世紀大嘆氣", hit: "唉～～～", time: 1.2 },
-    meeting: { warn: "臨時會議", hit: "點名！", time: 1.35 }
-  },
-
-  // 干擾用的長輩圖（其他台詞與吐槽已全部移除）
-  jokes: {
-    greeting: [
-      { title: "早安", sub: "認同請分享", icon: "🌅" },
-      { title: "平安是福", sub: "轉給十個人會發財", icon: "🪷" },
-      { title: "晚安", sub: "祝你好夢", icon: "🌙" }
-    ]
-  },
-
+  // 失敗時的簡短說明
   deaths: {
     slap: "被拍到了。",
-    slipper: "被藍白拖打中了。",
-    poison: "吸到不能吸的地方。",
-    sneeze: "被噴嚏吹走了。",
-    sigh: "被嘆氣吹走了。"
+    swatter: "被電蚊拍打中了。",
+    coil: "被蚊香燻暈了。",
+    spray: "被殺蟲劑噴到了。",
+    lamp: "被捕蚊燈電到了。",
+    paper: "被報紙拍到了。",
+    flash: "被閃光燈閃到了。",
+    confetti: "被拉炮擊中了。",
+    cork: "被軟木塞打中了。",
+    poison: "吸到不能吸的地方。"
   },
 
   credits: [["導演", "aa38"], ["編劇", "aa38"], ["美術設計", "aa38"], ["動作設計", "aa38"], ["製作", "aa38"]]
