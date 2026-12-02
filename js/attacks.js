@@ -223,6 +223,19 @@ const Attacks = (() => {
     ctx.closePath();
   }
 
+  // Gemini 畫的道具圖：中心在 (x,y)，長邊約 size，可旋轉；沒有圖就回傳 false 改用程式畫的備用版本
+  function icon(ctx, name, x, y, size, rot = 0, flip = false) {
+    const im = typeof Art !== "undefined" && Art.img(`item:${name}`);
+    if (!im) return false;
+    const k = size / Math.max(im.width, im.height);
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(rot);
+    if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k);
+    ctx.restore();
+    return true;
+  }
+
   // 蓄力球：預告時越變越大
   function orb(ctx, x, y, r, c1, c2, t) {
     ctx.save();
@@ -394,6 +407,7 @@ const Attacks = (() => {
           }
         }
         ctx.setLineDash([]);
+        if (icon(ctx, "coil", d.x, d.y, 2 * 100, t * 0.4)) break;
         ctx.strokeStyle = "#4e342e";                    // 蚊香的螺旋
         ctx.lineWidth = 9;
         ctx.beginPath();
@@ -406,6 +420,7 @@ const Attacks = (() => {
       }
       case "spray": {
         kamehameha(ctx, d, d.aim, R.spray, on, p, t, "#69f0ae", "#00c853");
+        icon(ctx, "spray", d.ax - Math.cos(d.aim) * 40, d.ay - Math.sin(d.aim) * 40, 230, d.aim - 0.2);
         break;
       }
       case "lamp": {
@@ -426,6 +441,7 @@ const Attacks = (() => {
           }
         }
         ctx.setLineDash([]);
+        if (icon(ctx, "lamp", d.x, d.y, 190)) break;
         ctx.fillStyle = "#4a148c"; ctx.strokeStyle = "#e1bee7"; ctx.lineWidth = 6;      // 捕蚊燈
         ctx.beginPath(); ctx.roundRect(d.x - 38, d.y - 62, 76, 124, 20); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#e040fb";
@@ -446,6 +462,8 @@ const Attacks = (() => {
           ctx.translate(d.px, d.py);
           ctx.rotate(th);
           ctx.setLineDash([]);
+          const L = R.paper - 20;
+          if (icon(ctx, "paper", 30 + L / 2, 0, L * 0.74, 0.75)) { ctx.restore(); break; }
           ctx.fillStyle = "#efe6cf"; ctx.strokeStyle = "#8d6e63"; ctx.lineWidth = 6;
           ctx.beginPath(); ctx.roundRect(30, -34, R.paper - 20, 68, 30); ctx.fill(); ctx.stroke();
           ctx.strokeStyle = "#9e9e9e"; ctx.lineWidth = 3;
@@ -463,7 +481,7 @@ const Attacks = (() => {
           starburst(ctx, d.x, d.y, r * 0.8, r, 16, t); ctx.stroke();
           ctx.strokeStyle = "#ffeb3b"; ctx.setLineDash([20, 14]); ctx.lineDashOffset = -t * 100;
           ctx.beginPath(); ctx.arc(d.x, d.y, R.flash, 0, Math.PI * 2); ctx.stroke();
-          h.label("📸", d.x, d.y - r - 20, "#fff", 70);
+          if (!icon(ctx, "camera", d.x, d.y - r - 50, 150)) h.label("📸", d.x, d.y - r - 20, "#fff", 70);
         } else {
           boom(ctx, d.x, d.y, R.flash * 0.85, 1 - d.t / d.dur, t);
         }
@@ -471,14 +489,17 @@ const Attacks = (() => {
       }
       case "confetti": {
         for (const off of [-0.3, 0, 0.3]) kamehameha(ctx, d, d.aim + off, R.confetti, on, p, t, "#ff80ab", "#d500f9");
+        icon(ctx, "popper", d.ax - Math.cos(d.aim) * 40, d.ay - Math.sin(d.aim) * 40, 200, d.aim + 0.6);
         break;
       }
       case "cork": {
-        kamehameha(ctx, d, d.aim, 52, false, p, t, "#ffd54f", "#ff6f00");
+        if (!on) kamehameha(ctx, d, d.aim, 52, false, p, t, "#ffd54f", "#ff6f00");
+        icon(ctx, "bottle", d.ax - Math.cos(d.aim) * 40, d.ay - Math.sin(d.aim) * 40, 200, d.aim + 1.2);
         if (on) {
           const q = corkPos(d);
           ctx.setLineDash([]);
           boom(ctx, q.x, q.y, 64, 0.95, t);
+          icon(ctx, "cork", q.x, q.y, 170, d.aim + 0.7);
         }
         break;
       }

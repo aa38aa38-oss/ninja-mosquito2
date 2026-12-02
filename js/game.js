@@ -704,6 +704,8 @@ const Game = (() => {
 
   // 一隻手掌
   function hand(x, y, s) {
+    const pic = Art.img("item:hand");
+    if (pic) { const w = 250 * s; ctx.drawImage(pic, x - w / 2, y - w * pic.height / pic.width / 2, w, w * pic.height / pic.width); return; }
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(s, s);

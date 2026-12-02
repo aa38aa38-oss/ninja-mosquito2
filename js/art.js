@@ -345,6 +345,7 @@ const Art = (() => {
         for (const d of ["e", "ne", "n", "se", "s"]) await resolve(`${h.id}:${d}`, `${h.id}_${d}`);   // 8 向飛行圖（有檔才用）
       })());
     });
+    for (const n of ["racket", "coil", "spray", "lamp", "paper", "hand", "camera", "popper", "bottle", "cork"]) jobs.push(resolve(`item:${n}`, `item_${n}`));   // 攻擊道具圖（有檔才用）
     await Promise.all(jobs);
   }
 
