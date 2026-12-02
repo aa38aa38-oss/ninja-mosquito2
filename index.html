@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>幫彥棠吸出來</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <audio id="bgm" loop preload="auto"></audio>
+
+  <!-- 首頁 -->
+  <section id="screen-title" class="screen active">
+    <img id="cover" src="assets/cover.jpg" alt="">
+    <div class="title-box">
+      <div class="title-top">
+        <div class="title-sub">基友特戰隊・出擊</div>
+        <h1>幫彥棠吸出來</h1>
+      </div>
+      <div id="title-heroes"></div>
+      <div class="title-bottom">
+        <button id="btn-start" class="btn primary" disabled>載入中…</button>
+        <button id="btn-help" class="btn">玩法說明</button>
+      </div>
+    </div>
+    <div id="help" class="modal hidden">
+      <div class="panel">
+        <h3>特戰隊作戰手冊</h3>
+        <p><b>🖱 電腦</b>：滑鼠移到彥棠身上的部位區塊，蚊子會飛過去；<b>按住左鍵</b>吸血，放開再移動。</p>
+        <p><b>📱 手機</b>：拖曳畫面飛行，按住右下角【吸血】。</p>
+        <p><b>★</b> 越多吸越快，停越久吸越深。</p>
+        <p><b>🩸 區塊</b>：紅色液面是剩下的血，吸乾要等回血。金色熱點 ×2。</p>
+        <p><b>✋ 癢度</b>：滿了那個部位會挨巴掌，放開快飛走！</p>
+        <p><b>🗺 小地圖</b>：左上角顯示你在整張照片的哪裡，飛過的地方才會亮起來。</p>
+        <p><b>☠</b> 標示的地方不能吸。</p>
+        <p><b>🌟 大招</b>：集滿後點擊召喚 4 位基友，一人一個部位同時吸。</p>
+        <p class="keys">電腦：方向鍵／WASD 移動，按住空白鍵吸血，L 大招</p>
+        <button id="btn-help-close" class="btn primary">收到！</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 劇情（開場與結局共用） -->
+  <section id="screen-story" class="screen">
+    <div id="story-stage"></div>
+    <div class="film-grain"></div>
+    <div class="bar top">
+      <span class="rec">● REC</span>
+      <span id="story-caption"></span>
+      <span id="story-timecode">00:00:00:00</span>
+    </div>
+    <div class="bar bottom">
+      <div id="story-text"></div>
+      <div class="story-hint">點一下畫面繼續</div>
+    </div>
+    <button id="btn-skip" class="btn small">跳過 ▶▶</button>
+  </section>
+
+  <!-- 選角 -->
+  <section id="screen-select" class="screen">
+    <div class="starfield"></div>
+    <h2>選擇出擊隊員</h2>
+    <div id="select-preview">
+      <img id="preview-img" alt="">
+      <div id="preview-name"></div>
+      <div id="preview-title"></div>
+      <div id="preview-quote"></div>
+      <div id="preview-perk"></div>
+    </div>
+    <div id="select-list"></div>
+    <button id="btn-go" class="btn primary">出擊！</button>
+  </section>
+
+  <!-- 遊戲 -->
+  <section id="screen-game" class="screen">
+    <canvas id="canvas"></canvas>
+
+    <button id="btn-pause" class="btn small">❚❚</button>
+    <button id="btn-ult"></button>
+    <button id="btn-suck"><b>💉</b><span>吸血</span></button>
+
+    <div id="say"></div>
+    <div id="greeting" class="hidden">
+      <button id="greet-close" aria-label="關閉">✕</button>
+      <div id="greet-icon"></div>
+      <b id="greet-title"></b>
+      <span id="greet-sub"></span>
+      <button id="greet-share">👍 立即分享</button>
+    </div>
+
+    <div id="cutin" class="hidden">
+      <div class="speedlines"></div>
+      <div id="cutin-title"></div>
+      <div id="cutin-heroes"></div>
+      <div id="cutin-name"></div>
+    </div>
+
+    <div id="dialog" class="modal hidden">
+      <div class="panel">
+        <h3 id="dialog-title"></h3>
+        <p id="dialog-body"></p>
+        <div class="row" id="dialog-buttons"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 製作名單 -->
+  <section id="screen-credits" class="screen">
+    <div class="starfield"></div>
+    <div id="credits-box">
+      <h1>幫彥棠吸出來</h1>
+      <div id="credits-heroes"></div>
+      <div id="credits-list"></div>
+      <button id="btn-home" class="btn primary">回首頁</button>
+    </div>
+  </section>
+
+  <script src="js/config.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

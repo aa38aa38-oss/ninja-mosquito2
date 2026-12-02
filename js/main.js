@@ -1,0 +1,100 @@
+// 畫面切換與流程：首頁 → 開場劇情 → 選角 → 任務一 → 任務二 → 結局 → 製作名單
+(() => {
+  const $ = id => document.getElementById(id);
+  const bgm = $("bgm");
+  let current = "title", heroIndex = 0;
+
+  function show(name) {
+    current = name;
+    document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === `screen-${name}`));
+  }
+
+  function music(file) {
+    if (!bgm.src.endsWith(file)) bgm.src = `assets/${file}`;
+    bgm.volume = 0.5;
+    bgm.play().catch(() => {});
+  }
+
+  function heroImages(container) {
+    $(container).replaceChildren(...CONFIG.heroes.map(h => {
+      const img = document.createElement("img");
+      img.src = Art.src(`${h.id}:pose`);
+      img.alt = h.name;
+      return img;
+    }));
+  }
+
+  function selectHero(i) {
+    heroIndex = i;
+    const h = CONFIG.heroes[i];
+    $("preview-img").src = Art.src(`${h.id}:pose`);
+    $("preview-name").textContent = h.name;
+    $("preview-name").style.color = h.accent;
+    $("preview-title").textContent = h.title;
+    $("preview-quote").textContent = `「${h.quote}」`;
+    $("preview-perk").textContent = `✦ ${h.perk}`;
+    [...$("select-list").children].forEach((c, n) => c.classList.toggle("selected", n === i));
+  }
+
+  function buildSelect() {
+    $("select-list").replaceChildren(...CONFIG.heroes.map((h, i) => {
+      const card = document.createElement("button");
+      card.className = "card";
+      card.innerHTML = `<img src="${Art.src(`${h.id}:pose`)}" alt=""><span>${h.name.split("・").pop()}</span>`;
+      card.addEventListener("click", () => selectHero(i));
+      return card;
+    }));
+    selectHero(heroIndex);
+  }
+
+  function openSelect() { show("select"); buildSelect(); }
+
+  function playLevel(i) {
+    show("game");
+    music(i === 0 ? "music.mp3" : "music2.mp3");
+    Game.start(i, heroIndex);
+  }
+
+  function ending() {
+    show("story");
+    music("music2.mp3");
+    Story.play(CONFIG.ending, () => {
+      show("credits");
+      heroImages("credits-heroes");
+      $("credits-list").innerHTML = CONFIG.credits.map(([role, name]) => `<div><span>${role}</span>${name}</div>`).join("");
+    });
+  }
+
+  Game.init({
+    onWin: i => (i + 1 < CONFIG.levels.length ? playLevel(i + 1) : ending()),
+    onHome: () => { show("title"); music("music.mp3"); }
+  });
+
+  $("btn-start").addEventListener("click", () => {
+    music("music.mp3");
+    show("story");
+    Story.play(CONFIG.intro, openSelect);
+  });
+  $("btn-help").addEventListener("click", () => $("help").classList.remove("hidden"));
+  $("btn-help-close").addEventListener("click", () => $("help").classList.add("hidden"));
+  $("btn-go").addEventListener("click", () => playLevel(0));
+  $("btn-home").addEventListener("click", () => { show("title"); music("music.mp3"); });
+  window.addEventListener("keydown", e => {
+    if (current === "story" && (e.key === " " || e.key === "Enter")) { e.preventDefault(); Story.advance(); }
+  });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));   // 切分頁回來時避免一次跳太多
+    last = now;
+    if (current === "game") { Game.update(dt); Game.render(); }
+    requestAnimationFrame(loop);
+  }
+
+  Art.loadAll().then(() => {
+    heroImages("title-heroes");
+    $("btn-start").disabled = false;
+    $("btn-start").textContent = "開始任務";
+    requestAnimationFrame(loop);
+  });
+})();
