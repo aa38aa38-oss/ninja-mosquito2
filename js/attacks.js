@@ -235,6 +235,20 @@ const Attacks = (() => {
     return true;
   }
 
+  // Gemini 畫的動漫特效（黑底轉透明）：add=true 用發光疊加
+  function fx(ctx, name, x, y, size, rot = 0, alpha = 1, add = true) {
+    const im = typeof Art !== "undefined" && Art.img(`fx:${name}`);
+    if (!im) return false;
+    const k = size / Math.max(im.width, im.height);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (add) ctx.globalCompositeOperation = "lighter";
+    ctx.translate(x, y); ctx.rotate(rot);
+    ctx.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k);
+    ctx.restore();
+    return true;
+  }
+
   // 蓄力球：預告時越變越大
   function orb(ctx, x, y, r, c1, c2, t) {
     ctx.save();
@@ -294,6 +308,7 @@ const Attacks = (() => {
       }
       ctx.globalAlpha = 1;
       orb(ctx, 40, 0, 90 * pulse, c1, c2, t);
+      fx(ctx, "bolt", 60, 0, 360 * pulse, t * 3, 0.9);
     }
     ctx.restore();
   }
@@ -364,9 +379,12 @@ const Attacks = (() => {
     switch (d.type) {
       case "slap": {
         const z = d.zone, cx = z.x + z.w / 2, cy = z.y + z.h / 2, s = clamp(z.w / 170, 1.2, 2.6);
-        ctx.fillStyle = `rgba(255,23,68,${blink})`;
-        ctx.strokeStyle = "#ff1744";
-        ctx.beginPath(); ctx.roundRect(z.x - 34, z.y - 34, z.w + 68, z.h + 68, 24); ctx.fill(); ctx.stroke();
+        ctx.save();
+        ctx.strokeStyle = on ? "#ffd54f" : `rgba(255,${120 + Math.floor(blink * 400)},60,0.95)`;
+        ctx.lineWidth = 7; ctx.shadowColor = "#ff6d00"; ctx.shadowBlur = 26;
+        ctx.beginPath(); ctx.roundRect(z.x - 34, z.y - 34, z.w + 68, z.h + 68, 28); ctx.stroke();
+        ctx.restore();
+        if (on) fx(ctx, "blast", cx, cy, Math.max(z.w, z.h) * 2.4, 0, 1 - d.t / d.dur);
         ctx.globalAlpha = on ? 1 : 0.35 + p * 0.5;
         h.hand(cx, cy - (on ? 0 : (1 - p) * 300), on ? s * 1.3 : s);
         break;
@@ -395,10 +413,12 @@ const Attacks = (() => {
       case "coil": {
         const r = on ? d.r : 60 + p * 115;
         if (!on) {
-          ctx.fillStyle = `rgba(255,23,68,${blink * 0.7})`;
-          ctx.strokeStyle = "#ff1744";
-          ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          const g = ctx.createRadialGradient(d.x, d.y, r * 0.3, d.x, d.y, r);
+          g.addColorStop(0, "rgba(118,255,3,0)"); g.addColorStop(1, `rgba(118,255,3,${0.25 + blink})`);
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#b2ff59"; ctx.lineWidth = 5; ctx.shadowColor = "#76ff03"; ctx.shadowBlur = 20; ctx.stroke(); ctx.shadowBlur = 0;
         } else {
+          if (fx(ctx, "toxic", d.x, d.y, d.r * 2.6, Math.sin(t * 0.8) * 0.15, 0.85, false)) { /* 毒霧 */ } else
           for (let k = 0; k < 9; k++) {                 // 煙霧
             const a = t * 0.8 + k * 0.7, rr = d.r * (0.5 + 0.35 * Math.sin(t * 2 + k));
             ctx.fillStyle = `rgba(190,190,190,${0.22 + 0.1 * Math.sin(t + k)})`;
@@ -428,8 +448,11 @@ const Attacks = (() => {
         ctx.fillStyle = gl;
         ctx.beginPath(); ctx.arc(d.x, d.y, on ? 520 : 200, 0, Math.PI * 2); ctx.fill();
         if (!on) {
-          ctx.strokeStyle = "#ff1744";
-          ctx.beginPath(); ctx.arc(d.x, d.y, 120 + p * 20, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = "#e040fb"; ctx.shadowColor = "#e040fb"; ctx.shadowBlur = 20;
+          ctx.beginPath(); ctx.arc(d.x, d.y, 120 + p * 20, 0, Math.PI * 2); ctx.stroke(); ctx.shadowBlur = 0;
+          fx(ctx, "vortex", d.x, d.y, 300 + p * 120, -t * 2, 0.35 + p * 0.4);
+        } else if (fx(ctx, "vortex", d.x, d.y, 1000, -t * 5, 0.95)) {
+          fx(ctx, "vortex", d.x, d.y, 560, t * 7, 0.9);
         } else {
           ctx.setLineDash([]);
           for (let k = 0; k < 4; k++) {                 // 往燈收縮的吸力環
@@ -449,12 +472,14 @@ const Attacks = (() => {
         break;
       }
       case "paper": {
-        ctx.fillStyle = `rgba(255,23,68,${on ? 0.1 : blink})`;
-        ctx.strokeStyle = "#ff1744";
-        ctx.beginPath();
-        ctx.moveTo(d.px, d.py);
-        ctx.arc(d.px, d.py, R.paper, d.a0, d.a0 + Math.PI);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
+        {
+          const g = ctx.createRadialGradient(d.px, d.py, 40, d.px, d.py, R.paper);
+          g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, `rgba(255,214,79,${on ? 0.12 : 0.1 + blink * 0.6})`);
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.moveTo(d.px, d.py); ctx.arc(d.px, d.py, R.paper, d.a0, d.a0 + Math.PI); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "rgba(255,236,160,0.9)"; ctx.lineWidth = 5; ctx.shadowColor = "#ffb300"; ctx.shadowBlur = 18;
+          ctx.beginPath(); ctx.arc(d.px, d.py, R.paper, d.a0, d.a0 + Math.PI); ctx.stroke(); ctx.shadowBlur = 0;
+        }
         if (on) {
           const th = d.a0 + Math.PI * (d.t / d.dur);
           ctx.save();
@@ -462,6 +487,7 @@ const Attacks = (() => {
           ctx.rotate(th);
           ctx.setLineDash([]);
           const L = R.paper - 20;
+          fx(ctx, "slash", L * 0.78, 0, 520, 0.95, 0.9);                       // 刀氣斬跟著紙棒掃過
           if (icon(ctx, "paper", 30 + L / 2, 0, L * 0.74, 0.75)) { ctx.restore(); break; }
           ctx.fillStyle = "#efe6cf"; ctx.strokeStyle = "#8d6e63"; ctx.lineWidth = 6;
           ctx.beginPath(); ctx.roundRect(30, -34, R.paper - 20, 68, 30); ctx.fill(); ctx.stroke();
@@ -482,7 +508,9 @@ const Attacks = (() => {
           ctx.beginPath(); ctx.arc(d.x, d.y, R.flash, 0, Math.PI * 2); ctx.stroke();
           if (!icon(ctx, "camera", d.x, d.y - r - 50, 150)) h.label("📸", d.x, d.y - r - 20, "#fff", 70);
         } else {
-          boom(ctx, d.x, d.y, R.flash * 0.85, 1 - d.t / d.dur, t);
+          fx(ctx, "blast", d.x, d.y, R.flash * 3.2, t * 2, 1 - d.t / d.dur);
+          fx(ctx, "bolt", d.x, d.y, R.flash * 2.6, 0, 1 - d.t / d.dur);
+          boom(ctx, d.x, d.y, R.flash * 0.6, 1 - d.t / d.dur, t);
         }
         break;
       }
@@ -515,7 +543,7 @@ const Attacks = (() => {
             ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx - d.dir * 140, yy); ctx.stroke();
           }
         }
-        h.label("🌀", c.x + (d.dir > 0 ? 70 : W - 70), c.y + H * 0.5, "#fff", 100);
+        if (!fx(ctx, "tornado", c.x + (d.dir > 0 ? 130 : W - 130), c.y + H * 0.5, 320 + Math.sin(t * 8) * 16, 0, on ? 0.95 : 0.6, false)) h.label("🌀", c.x + (d.dir > 0 ? 70 : W - 70), c.y + H * 0.5, "#fff", 100);
         break;
       }
     }

@@ -646,35 +646,52 @@ const Game = (() => {
     const aimed = G.phase === "play" ? zoneAt(G.x, G.y) : null, c = G.cam;
     for (const z of G.zones) {
       if (z.x + z.w < c.x - 60 || z.x > c.x + W + 60 || z.y + z.h < c.y - 60 || z.y > c.y + H + 60) continue;
-      const hot = G.hot === z, on = aimed === z, cx = z.x + z.w / 2;
-      const color = z.neutral ? "#90a4ae" : z.poison ? "#76ff03" : hot ? "#ffd54f" : ["", "#80deea", "#ffab40", "#ff5252"][z.grade];
+      const hot = G.hot === z, on = aimed === z, cx = z.x + z.w / 2, cy = z.y + z.h / 2;
+      const bad = z.neutral || z.poison || z.swollen > 0 || z.blood <= 0;       // 不能吸（或現在吸不到）
+      const color = z.poison ? "#76ff03" : bad ? "#78909c" : hot ? "#ffd54f" : ["", "#ff8a80", "#ff5252", "#ff1744"][z.grade];
       ctx.save();
       ctx.beginPath();
       ctx.roundRect(z.x, z.y, z.w, z.h, 24);
-      if (!z.poison && !z.neutral) {
+      if (bad) {
+        // 不能吸：暗灰底＋斜線網紋＋中間大圖示，一眼看出是禁區
         ctx.save();
         ctx.clip();
-        const level = z.h * z.blood / 100;
-        ctx.fillStyle = z.swollen > 0 ? "rgba(255,80,160,0.55)" : hot ? "rgba(255,213,79,0.34)" : "rgba(220,0,30,0.24)";
-        if (z.swollen > 0) ctx.fillRect(z.x, z.y, z.w, z.h);
-        else {
-          ctx.beginPath();
-          ctx.moveTo(z.x, z.y + z.h);
-          for (let i = 0; i <= 8; i++) ctx.lineTo(z.x + z.w * i / 8, z.y + z.h - level + Math.sin(t * 5 + i * 1.3 + z.x) * 5);
-          ctx.lineTo(z.x + z.w, z.y + z.h);
-          ctx.fill();
-        }
+        ctx.fillStyle = z.poison ? "rgba(10,40,10,0.62)" : "rgba(15,15,25,0.6)";
+        ctx.fillRect(z.x, z.y, z.w, z.h);
+        ctx.strokeStyle = z.poison ? "rgba(118,255,3,0.5)" : "rgba(200,210,220,0.3)";
+        ctx.lineWidth = 6;
+        for (let k = -z.h; k < z.w; k += 34) { ctx.beginPath(); ctx.moveTo(z.x + k, z.y + z.h); ctx.lineTo(z.x + k + z.h, z.y); ctx.stroke(); }
         ctx.restore();
         ctx.beginPath();
         ctx.roundRect(z.x, z.y, z.w, z.h, 24);
+      } else {
+        // 可以吸：鮮紅血液液面（越吸越少）＋發光外框
+        ctx.save();
+        ctx.clip();
+        const level = z.h * z.blood / 100;
+        ctx.fillStyle = hot ? "rgba(255,200,40,0.2)" : "rgba(255,30,60,0.16)";
+        ctx.fillRect(z.x, z.y, z.w, z.h);
+        ctx.fillStyle = hot ? "rgba(255,213,79,0.5)" : "rgba(235,0,35,0.5)";
+        ctx.beginPath();
+        ctx.moveTo(z.x, z.y + z.h);
+        for (let i = 0; i <= 8; i++) ctx.lineTo(z.x + z.w * i / 8, z.y + z.h - level + Math.sin(t * 5 + i * 1.3 + z.x) * 5);
+        ctx.lineTo(z.x + z.w, z.y + z.h);
+        ctx.fill();
+        ctx.restore();
+        ctx.beginPath();
+        ctx.roundRect(z.x, z.y, z.w, z.h, 24);
+        ctx.shadowColor = color; ctx.shadowBlur = on || hot ? 34 : 16;
       }
-      if (on || hot) { ctx.shadowColor = color; ctx.shadowBlur = 30; }
       ctx.strokeStyle = color;
-      ctx.lineWidth = on || hot ? 7 : 4.5;
+      ctx.lineWidth = bad ? 5 : on || hot ? 8 : 6;
       ctx.stroke();
       ctx.restore();
+      if (bad) {
+        const ic = z.poison ? "☠" : z.neutral ? "✖" : z.swollen > 0 ? "🤕" : "💤";
+        label(ic, cx, cy + 8, z.poison ? "#b2ff59" : "#cfd8dc", clamp(Math.min(z.w, z.h) * 0.5, 40, 120));
+      }
 
-      const tag = z.neutral ? "✖" : z.poison ? "☠" : z.swollen > 0 ? "紅腫" : z.blood <= 0 ? "吸乾了" : "★".repeat(z.grade);
+      const tag = z.neutral ? "禁止" : z.poison ? "有毒" : z.swollen > 0 ? "紅腫" : z.blood <= 0 ? "吸乾了" : "🩸".repeat(z.grade);
       label(on ? `${z.name} ${tag}` : tag, cx, z.y - (on ? 22 : 4), color, on ? 34 : 24);
       if (z.itch > 1) {
         ctx.fillStyle = "#16081f";
@@ -842,16 +859,7 @@ const Game = (() => {
     ctx.strokeStyle = "#ffd54f";
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.roundRect(mx - pad, my - pad, m.w + pad * 2, m.h + pad * 2, 10); ctx.fill(); ctx.stroke();
-    ctx.globalAlpha = 0.22;
-    ctx.drawImage(m.thumb, mx, my);                 // 還沒探索的地方：暗暗的
-    ctx.globalAlpha = 1;
-    const rc = m.reveal.getContext("2d");           // 探索過的地方：完整顯示
-    rc.globalCompositeOperation = "source-over";
-    rc.clearRect(0, 0, m.w, m.h);
-    rc.drawImage(m.thumb, 0, 0);
-    rc.globalCompositeOperation = "destination-in";
-    rc.drawImage(m.mask, 0, 0);
-    ctx.drawImage(m.reveal, mx, my);
+    ctx.drawImage(m.thumb, mx, my);                 // 一開始就完整顯示整張地圖，沒有迷霧
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 2.5;
     ctx.save();
