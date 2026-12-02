@@ -190,8 +190,7 @@ const Attacks = (() => {
     ctx.fillStyle = `rgba(255,23,68,${blink})`;
     ctx.strokeStyle = "#ff1744";
     ctx.lineWidth = 5;
-    ctx.setLineDash([22, 14]);
-    ctx.lineDashOffset = -t * 120;
+    
     ctx.fillRect(0, -half, 1900, half * 2);
     ctx.strokeRect(0, -half, 1900, half * 2);
     ctx.restore();
@@ -262,7 +261,7 @@ const Attacks = (() => {
     ctx.translate(d.ax, d.ay);
     ctx.rotate(a);
     if (!on) {
-      ctx.setLineDash([26, 16]); ctx.lineDashOffset = -t * 160;
+      
       ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(0, -half); ctx.lineTo(1900, -half); ctx.moveTo(0, half); ctx.lineTo(1900, half); ctx.stroke();
       const g = ctx.createLinearGradient(0, 0, 1900, 0);
@@ -359,7 +358,7 @@ const Attacks = (() => {
     const on = d.warn <= 0, p = on ? 1 : 1 - d.warn / d.total, c = G.cam;
     const blink = 0.14 + Math.abs(Math.sin(t * (8 + p * 18))) * 0.24;
     ctx.save();
-    ctx.setLineDash(on ? [] : [18, 12]);
+    
     ctx.lineWidth = 6;
 
     switch (d.type) {
@@ -376,7 +375,7 @@ const Attacks = (() => {
         const y0 = d.y - R.swatter, hh = R.swatter * 2;
         if (!on) {
           ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 4;
-          ctx.setLineDash([26, 16]); ctx.lineDashOffset = -t * 120;
+          
           ctx.beginPath(); ctx.moveTo(d.x0, y0); ctx.lineTo(d.x1, y0); ctx.moveTo(d.x0, y0 + hh); ctx.lineTo(d.x1, y0 + hh); ctx.stroke();
           ctx.setLineDash([]);
           const g = ctx.createLinearGradient(0, y0, 0, y0 + hh);
@@ -479,7 +478,7 @@ const Attacks = (() => {
           const r = 380 - (380 - R.flash) * p;
           ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 5;
           starburst(ctx, d.x, d.y, r * 0.8, r, 16, t); ctx.stroke();
-          ctx.strokeStyle = "#ffeb3b"; ctx.setLineDash([20, 14]); ctx.lineDashOffset = -t * 100;
+          ctx.strokeStyle = "#ffeb3b"; 
           ctx.beginPath(); ctx.arc(d.x, d.y, R.flash, 0, Math.PI * 2); ctx.stroke();
           if (!icon(ctx, "camera", d.x, d.y - r - 50, 150)) h.label("📸", d.x, d.y - r - 20, "#fff", 70);
         } else {

@@ -56,12 +56,12 @@ const CONFIG = {
 
   // 玩家基本能力；每位隊員的 stats 會覆蓋
   // power＝吸血量、itch＝讓彥棠發癢的速度、ultGain＝大招集氣
-  base: { hp: 4, speed: 1, power: 1, itch: 1, ultGain: 1 },
+  base: { hp: 8, speed: 1, power: 1, itch: 1, ultGain: 1 },
 
   // 五位隊員。若 assets/hero1.png ~ hero5.png 存在，會自動取代內建角色圖
   heroes: [
     { id: "hero1", name: "隊長・斑紋", title: "黑金王者", quote: "蚊子界的肌肉，由我領導！", shout: "隊長就位！", perk: "隊長號召：大招集氣 +35%", stats: { ultGain: 1.35 }, color: "#37474f", accent: "#ffd54f", skin: "#d99a6c", hair: "horns", pose: "flex" },
-    { id: "hero2", name: "巨蚊・赤牛", title: "赤紅狂刃", quote: "一口下去，頭痛全消！", shout: "胸肌到！", perk: "鋼鐵胸肌：多 1 顆心", stats: { hp: 5 }, color: "#c62828", accent: "#ff8a80", skin: "#b9774f", hair: "mohawk", pose: "sky" },
+    { id: "hero2", name: "巨蚊・赤牛", title: "赤紅狂刃", quote: "一口下去，頭痛全消！", shout: "胸肌到！", perk: "鋼鐵胸肌：多 1 顆心", stats: { hp: 9 }, color: "#c62828", accent: "#ff8a80", skin: "#b9774f", hair: "mohawk", pose: "sky" },
     { id: "hero3", name: "黑蚊・藍閃", title: "金髮閃電", quote: "你還沒看清楚，我已經吸完了。", shout: "腹肌閃現！", perk: "神速：移動速度 +30%", stats: { speed: 1.3 }, color: "#1565c0", accent: "#80deea", skin: "#e8b48a", hair: "spike", pose: "side" },
     { id: "hero4", name: "家蚊・綠岩", title: "銀髮溫柔", quote: "穩穩地吸，才吸得長久。", shout: "背肌展開！", perk: "溫柔口器：彥棠發癢慢 30%", stats: { itch: 0.7 }, color: "#2e7d32", accent: "#a5d6a7", skin: "#8d5a3b", hair: "bald", pose: "crab" },
     { id: "hero5", name: "瘧蚊・紫電", title: "紫焰針手", quote: "壓力？拿來當點心！", shout: "大腿參上！", perk: "狂吸：吸血量 +20%", stats: { power: 1.2 }, color: "#6a1b9a", accent: "#ce93d8", skin: "#f0c29a", hair: "tail", pose: "wide" }

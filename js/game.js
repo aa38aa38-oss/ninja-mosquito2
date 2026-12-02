@@ -420,8 +420,13 @@ const Game = (() => {
     const ky = (has("arrowdown", "s") ? 1 : 0) - (has("arrowup", "w") ? 1 : 0);
     const flip = G.dizzy > 0 ? -1 : 1;
     if (G.stuck <= 0 && !G.sucking) {
-      G.x += (kx * SPEED * dt + input.dx * 1.7) * flip * G.stats.speed;
-      G.y += (ky * SPEED * dt + input.dy * 1.7) * flip * G.stats.speed;
+      let jx = 0, jy = 0;
+      if (input.pointer !== null) {                       // 搖桿：偏移量決定速度（8 像素內不動，約 70 像素達最高速）
+        const m = Math.hypot(input.jx || 0, input.jy || 0);
+        if (m > 8) { const f = Math.min(1, (m - 8) / 62); jx = input.jx / m * f; jy = input.jy / m * f; }
+      }
+      G.x += ((kx + jx) * SPEED * dt + input.dx * 1.7) * flip * G.stats.speed;
+      G.y += ((ky + jy) * SPEED * dt + input.dy * 1.7) * flip * G.stats.speed;
       if (input.mouse.on && input.pointer === null && !kx && !ky) {     // 滑鼠：針尖追著游標
         const mx = input.mouse.x + G.cam.x - G.x, my = input.mouse.y + G.cam.y - G.y, d = Math.hypot(mx, my);
         if (d > 3) {
@@ -562,7 +567,7 @@ const Game = (() => {
     ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40);
     if (img) ctx.drawImage(img, 0, 0, G.mapW, G.mapH);
     ctx.save();                                      // 地圖邊界
-    ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 10; ctx.setLineDash([36, 22]);
+    ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 10;
     ctx.strokeRect(0, 0, G.mapW, G.mapH);
     ctx.restore();
     if (G.L.tag) {                                   // 標出誰是彥棠
@@ -666,8 +671,6 @@ const Game = (() => {
       if (on || hot) { ctx.shadowColor = color; ctx.shadowBlur = 30; }
       ctx.strokeStyle = color;
       ctx.lineWidth = on || hot ? 7 : 4.5;
-      ctx.setLineDash(on ? [] : [14, 10]);
-      ctx.lineDashOffset = -t * 30;
       ctx.stroke();
       ctx.restore();
 
@@ -828,7 +831,7 @@ const Game = (() => {
     drawMini();
 
     if (G.phase !== "play") return;
-    for (let i = 0; i < G.stats.hp; i++) label(i < G.hp ? "❤️" : "🖤", 44 + i * 52, H - 52, "#fff", 38);
+    for (let i = 0; i < G.stats.hp; i++) label(i < G.hp ? "❤️" : "🖤", 38 + i * 40, H - 52, "#fff", 32);
   }
 
   // 小地圖（左上角）：整張照片縮圖，飛過的地方才會亮，白框是目前看到的範圍
@@ -868,7 +871,7 @@ const Game = (() => {
     input.pointer = null;
     input.suck = false;
     input.mouseDown = false;
-    input.dx = input.dy = 0;
+    input.dx = input.dy = 0; input.jx = input.jy = 0;
     input.keys.clear();
     $("btn-suck").classList.remove("down");
   }
@@ -894,18 +897,23 @@ const Game = (() => {
     canvas.setPointerCapture(e.pointerId);
     input.lastX = e.clientX;
     input.lastY = e.clientY;
+    input.ox = e.clientX; input.oy = e.clientY; input.jx = input.jy = 0;
   });
   canvas.addEventListener("pointermove", e => {
     if (e.pointerType === "mouse") { mouseMove(e); return; }
     if (e.pointerId !== input.pointer) return;
-    input.dx += (e.clientX - input.lastX) / view.s;
-    input.dy += (e.clientY - input.lastY) / view.s;
-    input.lastX = e.clientX;
-    input.lastY = e.clientY;
+    // 虛擬搖桿：手指離按下點越遠飛越快，手指停著不動也會持續飛；拉太遠時搖桿中心跟著手指走，方便隨時反向
+    let jx = (e.clientX - input.ox) / view.s, jy = (e.clientY - input.oy) / view.s;
+    const m = Math.hypot(jx, jy), MAXR = 90;
+    if (m > MAXR) {
+      input.ox += (jx / m) * (m - MAXR) * view.s; input.oy += (jy / m) * (m - MAXR) * view.s;
+      jx = jx / m * MAXR; jy = jy / m * MAXR;
+    }
+    input.jx = jx; input.jy = jy;
   });
   const pointerEnd = e => {
     if (e.pointerType === "mouse") { input.mouseDown = false; return; }
-    if (e.pointerId === input.pointer) input.pointer = null;
+    if (e.pointerId === input.pointer) { input.pointer = null; input.jx = input.jy = 0; }
   };
   canvas.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !input.mouseDown) input.mouse.on = false; });
   canvas.addEventListener("pointerup", pointerEnd);
