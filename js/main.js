@@ -98,3 +98,15 @@
     requestAnimationFrame(loop);
   });
 })();
+
+// 防止手機（iOS／LINE 內建瀏覽器）手指按著畫面時整頁被往下拉：
+// 除了可捲動的說明視窗，其他地方一律擋掉 touchmove 與縮放手勢
+(() => {
+  const scrollable = el => el.closest && el.closest(".panel, #credits-box, #select-list");
+  const stop = e => { if (!scrollable(e.target)) e.preventDefault(); };
+  document.addEventListener("touchmove", stop, { passive: false });
+  document.addEventListener("touchstart", e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  for (const g of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(g, e => e.preventDefault());
+  document.addEventListener("contextmenu", e => e.preventDefault());
+  window.addEventListener("scroll", () => window.scrollTo(0, 0));
+})();

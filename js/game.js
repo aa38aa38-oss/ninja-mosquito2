@@ -37,7 +37,7 @@ const Game = (() => {
       bag: [], hazardT: 4,
       hot: null, hotLeft: 0, hotT: 4,
       cur: null, sucking: null, depth: 0, bitten: false, gain: 0, textT: 0, rippleT: 0, poisonT: 0,
-      invincible: 0, dizzy: 0, stuck: 0, interrupted: 0, glare: 0, zoneVis: 0,
+      invincible: 0, dizzy: 0, stuck: 0, interrupted: 0, glare: 0, zoneVis: 0, vx: 0, vy: 0, face: 1,
       body: L.body ? { x: L.body[0] * mapW, y: L.body[1] * mapH, w: L.body[2] * mapW, h: L.body[3] * mapH } : null,
       shake: 0, freeze: 0, flash: 0,
       phase: "play", phaseT: 0, summoned: 0, deadT: 0,
@@ -85,17 +85,11 @@ const Game = (() => {
 
   // ───────── 鏡頭與小地圖 ─────────
   function camTarget() {
-    return {
-      x: clamp(G.x - W / 2, 0, Math.max(0, G.mapW - W)),
-      y: clamp(G.y - H * 0.46, 0, Math.max(0, G.mapH - H))
-    };
+    // 主角永遠鎖在畫面正中央，地圖邊緣外面是一片黑
+    return { x: G.x - W / 2, y: G.y - H / 2 };
   }
   function snapCamera() { Object.assign(G.cam, camTarget()); }
-  function followCamera(dt) {
-    const t = camTarget(), k = 1 - Math.pow(0.0005, dt);
-    G.cam.x += (t.x - G.cam.x) * k;
-    G.cam.y += (t.y - G.cam.y) * k;
-  }
+  function followCamera() { snapCamera(); }
 
   // 區塊格子只有蚊子飛到彥棠身上才會浮現，離開就淡出
   function updateZoneVis(dt) {
@@ -440,6 +434,14 @@ const Game = (() => {
     input.dx = input.dy = 0;
     G.x = clamp(G.x, 40, G.mapW - 40);
     G.y = clamp(G.y, 40, G.mapH - 40);
+    // 實際移動速度（平滑），用來決定要顯示哪個方向的飛行圖
+    if (G.px !== undefined && dt > 0) {
+      const a = Math.min(1, dt * 12);
+      G.vx += ((G.x - G.px) / dt - G.vx) * a;
+      G.vy += ((G.y - G.py) / dt - G.vy) * a;
+      if (Math.abs(G.vx) > 60) G.face = G.vx > 0 ? 1 : -1;
+    }
+    G.px = G.x; G.py = G.y;
 
     updateSuck(dt);
     if (G.phase !== "play") return;
@@ -559,6 +561,10 @@ const Game = (() => {
     ctx.fillStyle = "#150b2e";
     ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40);
     if (img) ctx.drawImage(img, 0, 0, G.mapW, G.mapH);
+    ctx.save();                                      // 地圖邊界
+    ctx.strokeStyle = "#ffd54f"; ctx.lineWidth = 10; ctx.setLineDash([36, 22]);
+    ctx.strokeRect(0, 0, G.mapW, G.mapH);
+    ctx.restore();
     if (G.L.tag) {                                   // 標出誰是彥棠
       const tg = G.L.tag, tx = G.mapW * tg.at[0], ty = G.mapH * tg.at[1] + Math.sin(t * 5) * 6;
       label(`▼ ${tg.text}`, tx, ty, "#ffd54f", 44);
@@ -753,28 +759,23 @@ const Game = (() => {
     const mode = G.phase === "cheer" ? "win" : G.dizzy > 0 || bad ? "dizzy" : sucking ? "suck" : Math.floor(t * 11) % 2 ? "fly2" : "fly1";
     const size = HERO * (sucking ? 1 + Math.min(0.28, G.depth * 0.08) + Math.sin(t * 28) * 0.04 : 1);   // 越吸越脹
     const bob = sucking ? Math.sin(t * 36) * 3 : Math.sin(t * 6) * 4;
+    // 移動中：依方向換成 8 向飛行圖（左半邊用右半邊的圖翻過來）
+    let flip = G.face < 0, frame = mode;
+    const meta = typeof SPRITES !== "undefined" && SPRITES[G.hero.id];
+    if (G.phase === "play" && !sucking && mode.startsWith("fly") && Math.hypot(G.vx, G.vy) > 150) {
+      const s = ((Math.round(Math.atan2(G.vy, G.vx) / (Math.PI / 4)) % 8) + 8) % 8;
+      const pick = [["e", 0], ["se", 0], ["s", 0], ["se", 1], ["e", 1], ["ne", 1], ["n", 0], ["ne", 0]][s];
+      if (meta && meta[pick[0]] && Art.img(`${G.hero.id}:${pick[0]}`)) { frame = pick[0]; flip = !!pick[1]; }
+    }
     ctx.save();
     ctx.shadowColor = sucking ? "#ff1744" : G.hero.accent;
     ctx.shadowBlur = sucking ? 36 : 20;
     if (G.invincible > 0 && G.phase === "play" && Math.floor(t * 18) % 2) ctx.globalAlpha = 0.35;
-    mosquito(G.hero, mode, G.x, G.y + bob, size);
+    if (meta) {
+      const wob = frame.length <= 2 ? 1 + Math.sin(t * 40) * 0.025 : 1;      // 振翅的小抖動
+      drawFrame(G.hero, frame, G.x, G.y + bob, size / 360 * wob, flip);
+    } else sprite(`${G.hero.id}:${mode}`, G.x, G.y + bob, size, size, 0, flip);
     ctx.restore();
-    // 準星：針尖會刺到的位置
-    if (!sucking && G.phase === "play") {
-      ctx.save();
-      ctx.strokeStyle = "#fff";
-      ctx.lineWidth = 4;
-      ctx.shadowColor = "#000";
-      ctx.shadowBlur = 8;
-      ctx.beginPath();
-      ctx.arc(G.x, G.y, 15, 0, Math.PI * 2);
-      ctx.moveTo(G.x - 25, G.y); ctx.lineTo(G.x - 7, G.y);
-      ctx.moveTo(G.x + 7, G.y); ctx.lineTo(G.x + 25, G.y);
-      ctx.moveTo(G.x, G.y - 25); ctx.lineTo(G.x, G.y - 7);
-      ctx.moveTo(G.x, G.y + 7); ctx.lineTo(G.x, G.y + 25);
-      ctx.stroke();
-      ctx.restore();
-    }
     if (G.dizzy > 0) for (let i = 0; i < 3; i++) {
       const a = t * 7 + i * Math.PI * 2 / 3;
       label("💫", G.x + Math.cos(a) * 76, G.y - 110 + Math.sin(a) * 20, "#fff", 38);
@@ -848,7 +849,10 @@ const Game = (() => {
     ctx.drawImage(m.reveal, mx, my);
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 2.5;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(mx, my, m.w, m.h); ctx.clip();
     ctx.strokeRect(mx + G.cam.x * sx, my + G.cam.y * sy, W * sx, H * sy);
+    ctx.restore();
     const px = mx + G.x * sx, py = my + G.y * sy;
     ctx.fillStyle = Math.floor(G.time * 4) % 2 ? G.hero.accent : "#fff";
     ctx.strokeStyle = "#000";

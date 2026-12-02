@@ -212,6 +212,135 @@ const Attacks = (() => {
     ctx.restore();
   }
 
+
+  // ───────── 特效繪圖：龜派氣功光束、漫畫爆炸、浮世繪海浪 ─────────
+  function starburst(ctx, x, y, r1, r2, n, rot) {
+    ctx.beginPath();
+    for (let i = 0; i < n * 2; i++) {
+      const a = rot + i * Math.PI / n, r = i % 2 ? r1 : r2 * (0.78 + 0.22 * ((i * 7919) % 10) / 10);
+      ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    }
+    ctx.closePath();
+  }
+
+  // 蓄力球：預告時越變越大
+  function orb(ctx, x, y, r, c1, c2, t) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r * 1.8);
+    g.addColorStop(0, "#fff"); g.addColorStop(0.35, c1); g.addColorStop(1, c2 + "00");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r * 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = c1; ctx.lineWidth = 5;
+    for (let k = 0; k < 10; k++) {                   // 往中心吸的氣流線
+      const a = k * 0.63 + t * 3, q = ((t * 1.7 + k * 0.37) % 1), rr = r * 1.6 + q * r * 2.6;
+      ctx.globalAlpha = 0.8 * (1 - q);
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      ctx.lineTo(x + Math.cos(a) * (rr - 36), y + Math.sin(a) * (rr - 36));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 龜派氣功：預告＝蓄力＋瞄準線；出手＝粗光束（白色核心、彩色外暈、流動的波紋與電光）
+  function kamehameha(ctx, d, a, half, on, p, t, c1, c2) {
+    ctx.save();
+    ctx.translate(d.ax, d.ay);
+    ctx.rotate(a);
+    if (!on) {
+      ctx.setLineDash([26, 16]); ctx.lineDashOffset = -t * 160;
+      ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(0, -half); ctx.lineTo(1900, -half); ctx.moveTo(0, half); ctx.lineTo(1900, half); ctx.stroke();
+      const g = ctx.createLinearGradient(0, 0, 1900, 0);
+      g.addColorStop(0, c1 + "66"); g.addColorStop(1, c1 + "00");
+      ctx.fillStyle = g; ctx.fillRect(0, -half, 1900, half * 2);
+      ctx.setLineDash([]);
+      orb(ctx, 40, 0, 30 + p * 70, c1, c2, t);
+    } else {
+      ctx.globalCompositeOperation = "lighter";
+      const len = 1900, pulse = 1 + Math.sin(t * 40) * 0.07;
+      for (const [w, col, al] of [[1.35, c2, 0.5], [1.0, c1, 0.85], [0.55, "#ffffff", 1]]) {
+        const hh = half * w * pulse;
+        const g = ctx.createLinearGradient(0, -hh, 0, hh);
+        g.addColorStop(0, col + "00"); g.addColorStop(0.5, col); g.addColorStop(1, col + "00");
+        ctx.globalAlpha = al; ctx.fillStyle = g;
+        ctx.globalCompositeOperation = col === "#ffffff" ? "lighter" : "source-over";   // 外暈用一般混合，淺色背景上才看得出顏色
+        ctx.beginPath(); ctx.moveTo(0, -hh * 1.7); ctx.lineTo(len, -hh); ctx.lineTo(len, hh); ctx.lineTo(0, hh * 1.7); ctx.closePath(); ctx.fill();
+      }
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = "#fff"; ctx.lineWidth = 5;
+      for (let k = 0; k < 14; k++) {                 // 流動的能量波紋
+        const x = ((k / 14 + t * 2.4) % 1) * len;
+        ctx.beginPath(); ctx.moveTo(x, -half * 0.9); ctx.quadraticCurveTo(x + 40, 0, x, half * 0.9); ctx.stroke();
+      }
+      ctx.lineWidth = 3;
+      for (let k = 0; k < 6; k++) {                  // 電光
+        let x = rand(0, len), y = rand(-half, half);
+        ctx.beginPath(); ctx.moveTo(x, y);
+        for (let j = 0; j < 4; j++) { x += rand(20, 60); y = rand(-half, half); ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      orb(ctx, 40, 0, 90 * pulse, c1, c2, t);
+    }
+    ctx.restore();
+  }
+
+  // 漫畫風爆炸：鋸齒星芒＋放射速度線＋衝擊環
+  function boom(ctx, x, y, r, a, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = Math.min(1, a * 1.4);
+    ctx.fillStyle = "#e53935"; ctx.strokeStyle = "#1b0a0a"; ctx.lineWidth = 10;
+    starburst(ctx, 0, 0, r * 0.7, r * 1.25, 14, 0.1); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffb300"; starburst(ctx, 0, 0, r * 0.5, r * 0.95, 14, 0.35); ctx.fill();
+    ctx.fillStyle = "#fff59d"; starburst(ctx, 0, 0, r * 0.28, r * 0.62, 12, 0.6); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, 0, r * 0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 6;      // 速度線
+    for (let k = 0; k < 24; k++) {
+      const an = k * Math.PI / 12 + 0.07, r0 = r * 1.3, r1 = r * (1.7 + (k % 3) * 0.25);
+      ctx.beginPath(); ctx.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); ctx.lineTo(Math.cos(an) * r1, Math.sin(an) * r1); ctx.stroke();
+    }
+    ctx.globalAlpha = a * 0.8; ctx.strokeStyle = "#ffe082"; ctx.lineWidth = 14 * a;
+    ctx.beginPath(); ctx.arc(0, 0, r * (1.4 + (1 - a) * 1.2), 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 浮世繪大浪（神奈川沖浪裏風）：靛藍浪身、白色爪狀浪花。dir=1 往右撲，-1 往左
+  function wave(ctx, x, y, dir, S, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir * S, S);
+    ctx.lineJoin = "round";
+    const sway = Math.sin(t * 7) * 6;
+    ctx.fillStyle = "#1a3a6b"; ctx.strokeStyle = "#0b1d3d"; ctx.lineWidth = 6;
+    ctx.beginPath();                                  // 浪身
+    ctx.moveTo(-170, 130);
+    ctx.bezierCurveTo(-170, 20, -120, -70, -20, -120 + sway);
+    ctx.bezierCurveTo(40, -150, 130, -140, 190, -80);
+    ctx.bezierCurveTo(150, -100, 100, -92, 80, -62);   // 浪尖往前捲
+    ctx.bezierCurveTo(130, -40, 150, 20, 110, 60);
+    ctx.bezierCurveTo(70, 20, 20, -10, -30, 10);
+    ctx.bezierCurveTo(-20, 60, 20, 100, 60, 130);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#3f6fb5"; ctx.lineWidth = 3;    // 浪紋
+    for (let k = 0; k < 4; k++) {
+      ctx.beginPath(); ctx.moveTo(-150 + k * 14, 110); ctx.bezierCurveTo(-140 + k * 18, 20, -80 + k * 20, -50 + k * 6, -10 + k * 22, -80 + k * 10 + sway * 0.3); ctx.stroke();
+    }
+    ctx.fillStyle = "#f7f1df"; ctx.strokeStyle = "#0b1d3d"; ctx.lineWidth = 4;   // 爪狀浪花
+    for (let k = 0; k < 7; k++) {
+      const bx = 20 + k * 24, by = -128 + Math.abs(k - 3) * 10 + sway * 0.4;
+      ctx.beginPath();
+      ctx.moveTo(bx - 10, by);
+      ctx.quadraticCurveTo(bx + 20, by - 40 - (k % 2) * 16, bx + 44, by + 18 + (k % 3) * 10);
+      ctx.quadraticCurveTo(bx + 14, by + 6, bx - 10, by);
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = "#f7f1df";                         // 水沫
+    for (let k = 0; k < 14; k++) { ctx.beginPath(); ctx.arc(60 + (k * 37) % 140, -150 + (k * 53) % 90 - Math.sin(t * 9 + k) * 6, 4 + k % 3 * 2, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
+
   // h = { label, hand }：由遊戲主程式提供
   function draw(ctx, G, t, d, h, W, H) {
     const on = d.warn <= 0, p = on ? 1 : 1 - d.warn / d.total, c = G.cam;
@@ -232,36 +361,22 @@ const Attacks = (() => {
       }
       case "swatter": {
         const y0 = d.y - R.swatter, hh = R.swatter * 2;
-        ctx.fillStyle = `rgba(255,23,68,${on ? 0.12 : blink})`;
-        ctx.strokeStyle = "#ff1744";
-        ctx.fillRect(d.x0, y0, d.x1 - d.x0, hh);
-        ctx.strokeRect(d.x0, y0, d.x1 - d.x0, hh);
         if (!on) {
-          for (let k = 0; k < 6; k++) chevrons(ctx, c.x + 60 + k * 120 + (d.dir > 0 ? 0 : 0), d.y, d.dir, 1, 26, "rgba(255,235,59,0.85)");
+          ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 4;
+          ctx.setLineDash([26, 16]); ctx.lineDashOffset = -t * 120;
+          ctx.beginPath(); ctx.moveTo(d.x0, y0); ctx.lineTo(d.x1, y0); ctx.moveTo(d.x0, y0 + hh); ctx.lineTo(d.x1, y0 + hh); ctx.stroke();
+          ctx.setLineDash([]);
+          const g = ctx.createLinearGradient(0, y0, 0, y0 + hh);
+          g.addColorStop(0, "rgba(40,90,180,0)"); g.addColorStop(0.5, `rgba(70,130,220,${0.12 + blink * 0.5})`); g.addColorStop(1, "rgba(40,90,180,0)");
+          ctx.fillStyle = g; ctx.fillRect(d.x0, y0, d.x1 - d.x0, hh);
+          for (let k = 0; k < 6; k++) chevrons(ctx, c.x + 60 + k * 120, d.y, d.dir, 1, 26, "rgba(255,255,255,0.85)");
         } else {
           const x = swatterX(d);
-          ctx.save();
-          ctx.translate(x, d.y);
-          ctx.setLineDash([]);
-          ctx.fillStyle = "#5d4037";                    // 把手
-          ctx.fillRect(d.dir > 0 ? -330 : 90, -22, 240, 44);
-          ctx.fillStyle = "rgba(20,30,60,0.95)";        // 拍面
-          ctx.strokeStyle = "#e1f5fe";
-          ctx.lineWidth = 8;
-          ctx.beginPath(); ctx.roundRect(-90, -135, 180, 270, 40); ctx.fill(); ctx.stroke();
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = "#80d8ff";
-          ctx.beginPath();
-          for (let k = -60; k <= 60; k += 30) { ctx.moveTo(k, -120); ctx.lineTo(k, 120); }
-          for (let k = -105; k <= 105; k += 30) { ctx.moveTo(-80, k); ctx.lineTo(80, k); }
-          ctx.stroke();
-          ctx.strokeStyle = "#fff";                     // 電火花
-          ctx.lineWidth = 4;
-          for (let k = 0; k < 4; k++) {
-            const sx = rand(-80, 80), sy = rand(-120, 120);
-            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + rand(-30, 30), sy + rand(-30, 30)); ctx.lineTo(sx + rand(-30, 30), sy + rand(-30, 30)); ctx.stroke();
-          }
-          ctx.restore();
+          const tail = ctx.createLinearGradient(x, 0, x - d.dir * 520, 0);
+          tail.addColorStop(0, "rgba(200,230,255,0.55)"); tail.addColorStop(1, "rgba(200,230,255,0)");
+          ctx.fillStyle = tail;
+          ctx.fillRect(Math.min(x, x - d.dir * 520), y0 + 20, 520, hh - 40);
+          wave(ctx, x, d.y + 20, d.dir, 1.5, t);
         }
         break;
       }
@@ -290,27 +405,7 @@ const Attacks = (() => {
         break;
       }
       case "spray": {
-        const bx = d.ax + Math.cos(d.aim) * 1900, by = d.ay + Math.sin(d.aim) * 1900;
-        if (!on) {
-          lane(ctx, d, d.aim, R.spray, on, t, blink);
-        } else {
-          ctx.setLineDash([]);
-          for (let k = 0; k < 26; k++) {                // 噴霧
-            const u = (k + 0.5) / 26, q = (u + t * 1.6) % 1;
-            const x = d.ax + (bx - d.ax) * q, y = d.ay + (by - d.ay) * q;
-            ctx.fillStyle = `rgba(230,255,235,${0.5 - q * 0.25})`;
-            ctx.beginPath(); ctx.arc(x + rand(-30, 30), y + rand(-30, 30), 50 + q * 90, 0, Math.PI * 2); ctx.fill();
-          }
-        }
-        ctx.save();                                     // 噴霧罐
-        ctx.translate(d.ax, d.ay);
-        ctx.rotate(d.aim);
-        ctx.setLineDash([]);
-        ctx.fillStyle = "#37474f"; ctx.strokeStyle = "#cfd8dc"; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.roundRect(-110, -45, 130, 90, 18); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#e53935"; ctx.fillRect(-60, -45, 36, 90);
-        ctx.fillStyle = "#eceff1"; ctx.fillRect(20, -16, 34, 32);
-        ctx.restore();
+        kamehameha(ctx, d, d.aim, R.spray, on, p, t, "#69f0ae", "#00c853");
         break;
       }
       case "lamp": {
@@ -364,55 +459,27 @@ const Attacks = (() => {
       case "flash": {
         if (!on) {
           const r = 380 - (380 - R.flash) * p;
-          ctx.fillStyle = `rgba(255,23,68,${blink * 0.6})`;
-          ctx.strokeStyle = "#ff1744";
-          ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 5;
+          starburst(ctx, d.x, d.y, r * 0.8, r, 16, t); ctx.stroke();
+          ctx.strokeStyle = "#ffeb3b"; ctx.setLineDash([20, 14]); ctx.lineDashOffset = -t * 100;
           ctx.beginPath(); ctx.arc(d.x, d.y, R.flash, 0, Math.PI * 2); ctx.stroke();
           h.label("📸", d.x, d.y - r - 20, "#fff", 70);
         } else {
-          const a = 1 - d.t / d.dur;
-          ctx.fillStyle = `rgba(255,255,255,${0.95 * a})`;
-          ctx.beginPath(); ctx.arc(d.x, d.y, R.flash + 60 * (1 - a), 0, Math.PI * 2); ctx.fill();
+          boom(ctx, d.x, d.y, R.flash * 0.85, 1 - d.t / d.dur, t);
         }
         break;
       }
       case "confetti": {
-        for (const off of [-0.3, 0, 0.3]) {
-          const a = d.aim + off;
-          if (!on) lane(ctx, d, a, R.confetti, on, t, blink);
-          else {
-            ctx.setLineDash([]);
-            const cols = ["#ff5252", "#ffd54f", "#69f0ae", "#40c4ff", "#e040fb"];
-            for (let k = 0; k < 40; k++) {
-              const q = (k / 40 + t * 2) % 1, off2 = rand(-R.confetti, R.confetti);
-              const x = d.ax + Math.cos(a) * 1900 * q - Math.sin(a) * off2, y = d.ay + Math.sin(a) * 1900 * q + Math.cos(a) * off2;
-              ctx.fillStyle = cols[k % 5];
-              ctx.save(); ctx.translate(x, y); ctx.rotate(t * 10 + k); ctx.fillRect(-9, -5, 18, 10); ctx.restore();
-            }
-          }
-        }
-        h.label("🎉", d.ax, d.ay, "#fff", 90);
+        for (const off of [-0.3, 0, 0.3]) kamehameha(ctx, d, d.aim + off, R.confetti, on, p, t, "#ff80ab", "#d500f9");
         break;
       }
       case "cork": {
-        const bx = d.ax + Math.cos(d.aim) * 1900, by = d.ay + Math.sin(d.aim) * 1900;
-        if (!on) {
-          ctx.save();
-          ctx.translate(d.ax, d.ay); ctx.rotate(d.aim);
-          ctx.fillStyle = `rgba(255,23,68,${blink})`; ctx.strokeStyle = "#ff1744";
-          ctx.fillRect(0, -50, 1900, 100); ctx.strokeRect(0, -50, 1900, 100);
-          ctx.restore();
-        } else {
+        kamehameha(ctx, d, d.aim, 52, false, p, t, "#ffd54f", "#ff6f00");
+        if (on) {
           const q = corkPos(d);
           ctx.setLineDash([]);
-          for (let k = 1; k < 8; k++) {
-            ctx.fillStyle = `rgba(255,255,255,${0.7 - k * 0.08})`;
-            ctx.beginPath(); ctx.arc(q.x - Math.cos(d.aim) * k * 50, q.y - Math.sin(d.aim) * k * 50, 34 - k * 3, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.fillStyle = "#c8a165"; ctx.strokeStyle = "#5d4037"; ctx.lineWidth = 5;
-          ctx.beginPath(); ctx.arc(q.x, q.y, 36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          boom(ctx, q.x, q.y, 64, 0.95, t);
         }
-        h.label("🍾", d.ax, d.ay, "#fff", 90);
         break;
       }
       case "wind": {

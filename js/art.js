@@ -342,6 +342,7 @@ const Art = (() => {
             await resolve(key, null, heroSVG(h, mode));
           }
         }
+        for (const d of ["e", "ne", "n", "se", "s"]) await resolve(`${h.id}:${d}`, `${h.id}_${d}`);   // 8 向飛行圖（有檔才用）
       })());
     });
     await Promise.all(jobs);
