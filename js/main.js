@@ -58,12 +58,30 @@
   function ending() {
     show("story");
     music("music2.mp3");
-    Story.play(CONFIG.ending, () => {
-      show("credits");
-      heroImages("credits-heroes");
-      $("credits-list").innerHTML = CONFIG.credits.map(([role, name]) => `<div><span>${role}</span>${name}</div>`).join("");
-    });
+    Story.play(CONFIG.ending, birthday);
   }
+
+  // 最後的結局畫面：合照＋生日快樂＋彩帶
+  function birthday() {
+    show("birthday");
+    const colors = ["#ff5252", "#ffd54f", "#69f0ae", "#40c4ff", "#ff80ab", "#ffffff"];
+    $("bd-confetti").replaceChildren(...Array.from({ length: 70 }, (_, i) => {
+      const p = document.createElement("i");
+      p.style.left = `${Math.random() * 100}%`;
+      p.style.background = colors[i % colors.length];
+      p.style.animationDuration = `${3 + Math.random() * 3.5}s`;
+      p.style.animationDelay = `${-Math.random() * 6}s`;
+      return p;
+    }));
+  }
+
+  function credits() {
+    show("credits");
+    heroImages("credits-heroes");
+    $("credits-list").innerHTML = CONFIG.credits.map(([role, name]) => `<div><span>${role}</span>${name}</div>`).join("");
+  }
+  $("btn-bd-credits").addEventListener("click", credits);
+  $("btn-bd-home").addEventListener("click", () => { show("title"); music("music.mp3"); });
 
   // 聲音開關（音樂與打字音效），記住上次的選擇
   let soundOn = true;
@@ -115,6 +133,7 @@
     $("btn-start").disabled = false;
     $("btn-start").textContent = "開始任務";
     requestAnimationFrame(loop);
+    if (location.hash === "#birthday") birthday();        // 網址加 #birthday 可以直接看結局畫面
   });
 })();
 
