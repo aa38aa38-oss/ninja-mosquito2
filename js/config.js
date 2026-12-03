@@ -8,7 +8,7 @@ const CONFIG = {
       scene: "galaxy",
       caption: "宇宙銀河 ・ 訂單受理中心",
       lines: [
-        "公元 2026 年 12 月 21 日",
+        "公元 2026 年 12 月 20 日",
         "藍星上的彥棠，此刻頭很痛、壓力很大。",
         "他向偉大的宇宙發送訂單：",
         "「阿德救救我……」"
@@ -67,7 +67,7 @@ const CONFIG = {
     { id: "hero5", name: "瘧蚊・紫電", title: "紫焰針手", quote: "壓力？拿來當點心！", shout: "大腿參上！", perk: "狂吸：吸血量 +20%", stats: { power: 1.2 }, color: "#6a1b9a", accent: "#ce93d8", skin: "#f0c29a", hair: "tail", pose: "wide" }
   ],
 
-  ultName: "吸友合體・五重大吸引",
+  ultName: "狂吸猛吸！",
 
   // 部位等級：gain＝每秒進度(%)、itch＝每秒癢度
   grades: {

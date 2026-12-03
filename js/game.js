@@ -307,7 +307,7 @@ const Game = (() => {
     G.flash = 0;
     G.shake = 0.5;
     for (const m of G.squad) burst(m.from.x, m.from.y, m.hero.accent, 16, 520);
-    text(G.x, G.y - 220, "五重大吸引！！！", "#ffd54f", 66, 1.4);
+    text(G.x, G.y - 220, "狂吸猛吸！", "#ffd54f", 66, 1.4);
   }
 
   function updateUltFire(dt) {
@@ -694,10 +694,10 @@ const Game = (() => {
         // 不能吸：暗灰底＋斜線網紋＋中間大圖示，一眼看出是禁區
         ctx.save();
         ctx.clip();
-        ctx.fillStyle = z.poison ? "rgba(10,40,10,0.62)" : "rgba(15,15,25,0.6)";
+        ctx.fillStyle = z.poison ? "rgba(10,40,10,0.2)" : "rgba(15,15,25,0.2)";
         ctx.fillRect(z.x, z.y, z.w, z.h);
-        ctx.strokeStyle = z.poison ? "rgba(118,255,3,0.5)" : "rgba(200,210,220,0.3)";
-        ctx.lineWidth = 6;
+        ctx.strokeStyle = z.poison ? "rgba(118,255,3,0.28)" : "rgba(225,232,240,0.2)";
+        ctx.lineWidth = 3;
         for (let k = -z.h; k < z.w; k += 34) { ctx.beginPath(); ctx.moveTo(z.x + k, z.y + z.h); ctx.lineTo(z.x + k + z.h, z.y); ctx.stroke(); }
         ctx.restore();
         ctx.beginPath();
@@ -707,9 +707,9 @@ const Game = (() => {
         ctx.save();
         ctx.clip();
         const level = z.h * z.blood / 100;
-        ctx.fillStyle = hot ? "rgba(255,200,40,0.2)" : "rgba(255,30,60,0.16)";
+        ctx.fillStyle = hot ? "rgba(255,200,40,0.06)" : "rgba(255,40,70,0.04)";
         ctx.fillRect(z.x, z.y, z.w, z.h);
-        ctx.fillStyle = hot ? "rgba(255,213,79,0.5)" : "rgba(235,0,35,0.5)";
+        ctx.fillStyle = hot ? "rgba(255,213,79,0.2)" : "rgba(255,40,70,0.15)";
         ctx.beginPath();
         ctx.moveTo(z.x, z.y + z.h);
         for (let i = 0; i <= 8; i++) ctx.lineTo(z.x + z.w * i / 8, z.y + z.h - level + Math.sin(t * 5 + i * 1.3 + z.x) * 5);
@@ -718,15 +718,18 @@ const Game = (() => {
         ctx.restore();
         ctx.beginPath();
         ctx.roundRect(z.x, z.y, z.w, z.h, 24);
-        ctx.shadowColor = color; ctx.shadowBlur = on || hot ? 34 : 16;
+        ctx.shadowColor = color; ctx.shadowBlur = on || hot ? 24 : 8;
       }
       ctx.strokeStyle = color;
-      ctx.lineWidth = bad ? 5 : on || hot ? 8 : 6;
+      ctx.lineWidth = bad ? 3 : on || hot ? 5 : 3.5;
+      ctx.globalAlpha *= on || hot ? 0.95 : 0.7;
       ctx.stroke();
       ctx.restore();
       if (bad) {
         const ic = z.poison ? "☠" : z.neutral ? "✖" : z.swollen > 0 ? "🤕" : "💤";
-        label(ic, cx, cy + 8, z.poison ? "#b2ff59" : "#cfd8dc", clamp(Math.min(z.w, z.h) * 0.5, 40, 120));
+        ctx.save(); ctx.globalAlpha *= 0.6;
+        label(ic, cx, cy + 8, z.poison ? "#b2ff59" : "#cfd8dc", clamp(Math.min(z.w, z.h) * 0.36, 32, 80));
+        ctx.restore();
       }
 
       const tag = z.neutral ? "禁止" : z.poison ? "有毒" : z.swollen > 0 ? "紅腫" : z.blood <= 0 ? "吸乾了" : "🩸".repeat(z.grade);
