@@ -32,7 +32,10 @@
     $("preview-name").style.color = h.accent;
     $("preview-title").textContent = h.title;
     $("preview-quote").textContent = `「${h.quote}」`;
-    $("preview-perk").textContent = `✦ ${h.perk}`;
+    $("preview-perk").innerHTML = `<b>${h.icon} 特殊能力【${h.skill}】</b>${h.perk}`;
+    const s = { ...CONFIG.base, ...h.stats };
+    const bars = [["生命", s.hp > 8 ? 4 : s.regen ? 5 : 3], ["速度", s.speed > 1 ? 5 : 3], ["吸力", s.power > 1 ? 5 : 3], ["止癢", s.itch < 1 ? 5 : 3], ["大招", s.ultGain > 1 ? 5 : 3]];
+    $("preview-stats").innerHTML = bars.map(([n, v]) => `<span class="${v > 3 ? "up" : ""}">${n}<i>${"●".repeat(v)}<em>${"●".repeat(5 - v)}</em></i></span>`).join("");
     [...$("select-list").children].forEach((c, n) => c.classList.toggle("selected", n === i));
   }
 
@@ -40,14 +43,21 @@
     $("select-list").replaceChildren(...CONFIG.heroes.map((h, i) => {
       const card = document.createElement("button");
       card.className = "card";
-      card.innerHTML = `<img src="${Art.src(`${h.id}:pose`)}" alt=""><span>${h.name.split("・").pop()}</span>`;
+      card.innerHTML = `<img src="${Art.src(`${h.id}:pose`)}" alt=""><span>${h.name.split("・").pop()}</span><small>${h.icon}${h.tag}</small>`;
       card.addEventListener("click", () => selectHero(i));
       return card;
     }));
     selectHero(heroIndex);
   }
 
-  function openSelect() { show("select"); buildSelect(); }
+  let nextLevel = 0;
+  function openSelect(level = 0) {
+    nextLevel = level;
+    $("select-title").textContent = level ? "要換誰出擊任務二？" : "選擇出擊隊員";
+    $("btn-go").textContent = level ? "出擊任務二！" : "出擊！";
+    show("select");
+    buildSelect();
+  }
 
   function playLevel(i) {
     show("game");
@@ -154,18 +164,19 @@
   applySound();
 
   Game.init({
-    onWin: i => (i + 1 < CONFIG.levels.length ? playLevel(i + 1) : ending()),
+    onWin: (i, change) => (i + 1 >= CONFIG.levels.length ? ending() : change ? openSelect(i + 1) : playLevel(i + 1)),
+    onSwitch: openSelect,
     onHome: () => { show("title"); music("music.mp3"); }
   });
 
   $("btn-start").addEventListener("click", () => {
     music("music.mp3");
     show("story");
-    Story.play(CONFIG.intro, openSelect);
+    Story.play(CONFIG.intro, () => openSelect(0));
   });
   $("btn-help").addEventListener("click", () => $("help").classList.remove("hidden"));
   $("btn-help-close").addEventListener("click", () => $("help").classList.add("hidden"));
-  $("btn-go").addEventListener("click", () => playLevel(0));
+  $("btn-go").addEventListener("click", () => playLevel(nextLevel));
   $("btn-home").addEventListener("click", () => { show("title"); music("music.mp3"); });
   window.addEventListener("keydown", e => {
     if (current === "story" && (e.key === " " || e.key === "Enter")) { e.preventDefault(); Story.advance(); }

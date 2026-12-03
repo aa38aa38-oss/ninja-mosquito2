@@ -210,3 +210,14 @@ body:has(#screen-game.active) #btn-sound-menu.sound-toggle { display: none; }
 #gal-img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
 #gal-img[src$="ship.png"] { background: #fff; border-radius: 12px; }
 #gal-caption { font-weight: 900; color: #ffd54f; }
+
+/* 選角：特殊能力與能力值 */
+#preview-perk { max-width: min(92vw, 460px); border-radius: 14px; line-height: 1.45; font-size: 13px; }
+#preview-perk b { display: block; font-size: 15px; color: #fff; }
+#preview-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; margin: 6px auto 0; max-width: min(92vw, 460px); font-size: 12px; font-weight: 800; color: #cfd8dc; }
+#preview-stats i { font-style: normal; margin-left: 4px; color: #90a4ae; letter-spacing: 1px; }
+#preview-stats em { font-style: normal; color: rgba(255,255,255,.18); }
+#preview-stats .up, #preview-stats .up i { color: #ffd54f; }
+.card small { display: block; font-size: 11px; font-weight: 900; color: #ffd54f; white-space: nowrap; }
+#screen-select #preview-img { height: min(27vh, 70vw); }
+#dialog-buttons { flex-wrap: wrap; justify-content: center; }

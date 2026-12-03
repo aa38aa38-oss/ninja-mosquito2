@@ -33,7 +33,8 @@ const Game = (() => {
         ...z, blood: 100, itch: 0, swollen: 0, slapping: false,
         x: z.rect[0] * mapW, y: z.rect[1] * mapH, w: z.rect[2] * mapW, h: z.rect[3] * mapH
       })),
-      x: L.start[0] * mapW, y: L.start[1] * mapH, hp: stats.hp, blood: 0, ult: 0, time: 0,
+      x: L.start[0] * mapW, y: L.start[1] * mapH, hp: stats.hp, blood: 0, ult: stats.ultStart || 0, time: 0,
+      shield: !!stats.shield, shieldT: 0, regenAcc: 0, dashMax: stats.dashCD || DASH_CD,
       cam: { x: 0, y: 0 },
       items: [], dangers: [], parts: [], texts: [], ripples: [], bites: [],
       bag: [], hazardT: 4,
@@ -42,7 +43,7 @@ const Game = (() => {
       invincible: 0, dizzy: 0, stuck: 0, interrupted: 0, glare: 0, zoneVis: 0, vx: 0, vy: 0, face: 1,
       body: L.body ? { x: L.body[0] * mapW, y: L.body[1] * mapH, w: L.body[2] * mapW, h: L.body[3] * mapH } : null,
       shake: 0, freeze: 0, flash: 0,
-      dash: learnedDash, dashT: 0, dashCD: 0, ldx: 1, ldy: 0, ghosts: [],
+      dash: learnedDash || !!stats.dash, dashT: 0, dashCD: 0, ldx: 1, ldy: 0, ghosts: [],
       phase: "play", phaseT: 0, summoned: 0, deadT: 0,
       hurts: 0, bestDepth: 0,
       paused: true
@@ -53,7 +54,7 @@ const Game = (() => {
     $("cutin").classList.add("hidden");
     $("say").className = "";
     updateButtons();
-    dialog(L.name, `${L.brief}\n\n【${hero.name}】${hero.perk}`, [["出發！", resume]]);
+    dialog(L.name, `${L.brief}\n\n${hero.icon}【${hero.name}・${hero.skill}】\n${hero.perk}`, [["出發！", resume]]);
   }
 
   // ───────── 對話框 ─────────
@@ -149,7 +150,18 @@ const Game = (() => {
 
   function hurt(cause) {
     if (G.invincible > 0 || G.phase !== "play") return;
-    G.hp--;
+    if (G.shield) {                                    // 鋼鐵胸肌：護盾擋掉這一下
+      G.shield = false;
+      G.shieldT = G.stats.shield;
+      G.invincible = 1.4;
+      G.shake = 0.25;
+      burst(G.x, G.y, "#ff8a80", 30, 520);
+      text(G.x, G.y - 150, "🛡 擋下！", "#ffab91", 50, 1);
+      return;
+    }
+    const dmg = CONFIG.damage[cause] || 2;
+    G.hp = Math.max(0, G.hp - dmg);
+    text(G.x, G.y - 130, `-${dmg} ❤`, "#ff5252", 56, 1);
     G.hurts++;
     (G.hurtLog = G.hurtLog || []).push(cause);
     G.invincible = 1.4;
@@ -168,7 +180,9 @@ const Game = (() => {
     const run = G;
     setTimeout(() => {
       if (G !== run) return;
-      dialog("任務失敗", CONFIG.deaths[cause] || "", [["再試一次", () => start(run.levelIndex, run.heroIndex)], ["回首頁", leave]]);
+      dialog("任務失敗", CONFIG.deaths[cause] || "", [["再試一次", () => start(run.levelIndex, run.heroIndex)],
+        ...(run.levelIndex > 0 ? [["🔄 換隊員再試", () => { $("dialog").classList.add("hidden"); G = null; handlers.onSwitch(run.levelIndex); }]] : []),
+        ["回首頁", leave]]);
     }, 1400);
   }
 
@@ -185,6 +199,13 @@ const Game = (() => {
     const before = G.blood;
     G.blood = Math.min(100, G.blood + amount);
     G.gain += G.blood - before;
+    if (G.stats.regen) {                               // 溫柔口器：吸一吸就回血
+      G.regenAcc += G.blood - before;
+      while (G.regenAcc >= G.stats.regen) {
+        G.regenAcc -= G.stats.regen;
+        if (G.hp < G.stats.hp) { G.hp++; text(G.x, G.y - 170, "💚 +1", "#b9f6ca", 48, 1.1); burst(G.x, G.y, "#69f0ae", 18, 300); }
+      }
+    }
     if (G.phase === "play") G.ult = Math.min(100, G.ult + amount * 1.9 * G.stats.ultGain);
   }
 
@@ -221,7 +242,7 @@ const Game = (() => {
       return;
     }
 
-    const grade = CONFIG.grades[zone.grade], hot = G.hot === zone ? 2 : 1;
+    const grade = CONFIG.grades[zone.grade], hot = G.hot === zone ? G.stats.hotMul || 2 : 1;
     const color = hot > 1 ? "#ffd54f" : G.L.color;
     suckEffects(dt, G.x, G.y, color);
     G.bestDepth = Math.max(G.bestDepth, depthBonus());
@@ -354,13 +375,15 @@ const Game = (() => {
   }
 
   function win() {
+    const go = change => { $("dialog").classList.add("hidden"); const i = G.levelIndex; G = null; handlers.onWin(i, change); };
     G.phase = "won";
     const run = G, last = G.levelIndex === CONFIG.levels.length - 1;
     const rank = G.hurts === 0 ? "S" : G.hurts <= 2 ? "A" : "B";
     const title = { S: "吸星大法宗師", A: "專業級吸手", B: "勉強吸得出來" }[rank];
     dialog(`評價 ${rank}・${title}`,
       `${last ? "壓力吸出來了！" : "頭痛吸出來了！"}\n\n花費時間　${Math.round(run.time)} 秒\n彥棠身上的蚊子包　${run.bites.length} 個\n受傷次數　${run.hurts} 次`,
-      [[last ? "觀看結局" : "前往任務二", () => { $("dialog").classList.add("hidden"); G = null; handlers.onWin(run.levelIndex); }],
+      [...(last ? [["觀看結局", () => go(false)]]
+                : [["🔄 換隊員出擊任務二", () => go(true)], [`${run.hero.name.split("・").pop()}繼續出擊`, () => go(false)]]),
        ["再打一次", () => start(run.levelIndex, run.heroIndex)]]);
   }
 
@@ -410,7 +433,7 @@ const Game = (() => {
     G.dashX = dx / m * flip; G.dashY = dy / m * flip;
     if (input.pointer !== null) { G.dashX = dx / m; G.dashY = dy / m; }
     G.dashT = DASH_TIME;
-    G.dashCD = DASH_CD;
+    G.dashCD = G.dashMax;
     G.invincible = Math.max(G.invincible, 0.45);
     stopSuck();
     burst(G.x, G.y, "#80d8ff", 18, 420);
@@ -424,6 +447,10 @@ const Game = (() => {
 
   function updatePlay(dt) {
     G.dashCD = Math.max(0, G.dashCD - dt);
+    if (G.stats.shield && !G.shield && (G.shieldT -= dt) <= 0) {
+      G.shield = true;
+      text(G.x, G.y - 150, "🛡 護盾回復", "#ffab91", 38, 0.9);
+    }
     for (const k of ["invincible", "dizzy", "stuck", "interrupted"]) G[k] = Math.max(0, G[k] - dt);
 
     // 移動：吸血中固定在區塊上
@@ -491,7 +518,7 @@ const Game = (() => {
     const dashBtn = $("btn-dash");
     dashBtn.classList.toggle("hidden", !playing || !G.dash);
     dashBtn.classList.toggle("ready", G.dashCD <= 0);
-    dashBtn.style.setProperty("--cd", `${(1 - G.dashCD / DASH_CD) * 360}deg`);
+    dashBtn.style.setProperty("--cd", `${(1 - G.dashCD / G.dashMax) * 360}deg`);
     const ready = G.ult >= 100;
     ult.classList.toggle("ready", ready);
     ult.style.setProperty("--fill", `${G.ult}%`);
@@ -741,7 +768,7 @@ const Game = (() => {
         ctx.fillRect(z.x + 2, z.y + z.h + 8, (z.w - 4) * z.itch / 100, 8);
       }
       if (hot) {
-        label(`×2`, cx, z.y + z.h + 38, "#ffd54f", 34);
+        label(`×${G.stats.hotMul || 2}`, cx, z.y + z.h + 38, "#ffd54f", 34);
         for (let i = 0; i < 4; i++) {
           const a = t * 2.5 + i * Math.PI / 2;
           label("✦", cx + Math.cos(a) * (z.w / 2 + 22), z.y + z.h / 2 + Math.sin(a) * (z.h / 2 + 22), "#fff59d", 30);
@@ -846,6 +873,15 @@ const Game = (() => {
       drawFrame(G.hero, frame, G.x, G.y + bob, size / 360 * wob, flip);
     } else sprite(`${G.hero.id}:${mode}`, G.x, G.y + bob, size, size, 0, flip);
     ctx.restore();
+    if (G.shield && G.phase === "play") {                     // 護盾泡泡
+      ctx.save();
+      const r = 118 + Math.sin(t * 5) * 4;
+      const g = ctx.createRadialGradient(G.x, G.y, r * 0.55, G.x, G.y, r);
+      g.addColorStop(0, "rgba(255,138,128,0)"); g.addColorStop(1, "rgba(255,138,128,0.32)");
+      ctx.fillStyle = g; ctx.strokeStyle = "rgba(255,213,190,0.9)"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(G.x, G.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
     if (G.dizzy > 0) for (let i = 0; i < 3; i++) {
       const a = t * 7 + i * Math.PI * 2 / 3;
       label("💫", G.x + Math.cos(a) * 76, G.y - 110 + Math.sin(a) * 20, "#fff", 38);
@@ -896,7 +932,19 @@ const Game = (() => {
     drawMini();
 
     if (G.phase !== "play") return;
-    for (let i = 0; i < G.stats.hp; i++) label(i < G.hp ? "❤️" : "🖤", 38 + i * 40, H - 52, "#fff", 32);
+    for (let i = 0; i < G.stats.hp; i++) label(i < G.hp ? "❤️" : "🖤", 32 + i * 34, H - 52, "#fff", 27);
+    // 目前隊員的特殊能力與狀態
+    const h = G.hero, s = G.stats;
+    const state = s.shield ? (G.shield ? "就緒" : `${Math.ceil(G.shieldT)} 秒`)
+      : s.regen ? `再吸 ${Math.max(1, Math.ceil(s.regen - G.regenAcc))}%` : "發動中";
+    const str = `${h.icon} ${h.skill}・${state}`;
+    ctx.save();
+    ctx.font = `900 24px "Microsoft JhengHei", "PingFang TC", sans-serif`;
+    const w = ctx.measureText(str).width + 32;
+    ctx.fillStyle = "rgba(8,4,20,0.75)"; ctx.strokeStyle = h.accent; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(16, H - 122, w, 40, 20); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    label(str, 16 + w / 2, H - 101, "#fff", 24);
   }
 
   // 小地圖（左上角）：整張照片縮圖，飛過的地方才會亮，白框是目前看到的範圍

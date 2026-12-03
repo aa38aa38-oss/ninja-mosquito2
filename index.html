@@ -35,6 +35,8 @@
         <p><b>✋ 癢度</b>：滿了那個部位會挨巴掌，放開快飛走！</p>
         <p><b>🗺 小地圖</b>：左上角是整張照片，白框是你目前看到的範圍。</p>
         <p><b>☠</b> 標示的地方不能吸。</p>
+        <p><b>👥 隊員能力</b>：五位各有特殊能力，任務一過關後可以換人。</p>
+        <p><b>❤ 傷害</b>：挨一下攻擊扣 2 顆心，捕蚊燈扣 3 顆。</p>
         <p><b>🌟 大招</b>：集滿後按一下，五位吸友直接衝出去一起吸。</p>
         <p><b>⚡ 瞬間移動</b>：吸出一些血後覺醒。按 ⚡ 朝移動方向衝出去閃攻擊（電腦：右鍵／Shift）。</p>
         <p class="keys">電腦：方向鍵／WASD 移動，按住空白鍵吸血，L 大招</p>
@@ -62,13 +64,14 @@
   <!-- 選角 -->
   <section id="screen-select" class="screen">
     <div class="starfield"></div>
-    <h2>選擇出擊隊員</h2>
+    <h2 id="select-title">選擇出擊隊員</h2>
     <div id="select-preview">
       <img id="preview-img" alt="">
       <div id="preview-name"></div>
       <div id="preview-title"></div>
       <div id="preview-quote"></div>
       <div id="preview-perk"></div>
+      <div id="preview-stats"></div>
     </div>
     <div id="select-list"></div>
     <button id="btn-go" class="btn primary">出擊！</button>
