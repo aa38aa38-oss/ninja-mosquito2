@@ -21,6 +21,7 @@
       <div id="title-heroes"></div>
       <div class="title-bottom">
         <button id="btn-start" class="btn primary" disabled>載入中…</button>
+        <button id="btn-title-gallery" class="btn hidden">精彩回顧</button>
         <button id="btn-help" class="btn">玩法說明</button>
       </div>
     </div>
@@ -111,8 +112,36 @@
     </div>
     <div id="bd-photo"><img src="assets/ending.jpg" alt="賀！彥棠、祖寧 萬年好合 幸福快樂"></div>
     <div id="bd-buttons">
-      <button id="btn-bd-credits" class="btn primary">製作名單</button>
+      <button id="btn-bd-gallery" class="btn primary">精彩回顧</button>
+      <button id="btn-bd-credits" class="btn">製作名單</button>
       <button id="btn-bd-home" class="btn">回首頁</button>
+    </div>
+  </section>
+
+  <!-- 精彩回顧：各階段的圖，隨時點來看 -->
+  <section id="screen-gallery" class="screen">
+    <div class="starfield"></div>
+    <div id="gal-wrap">
+      <h2>精彩回顧</h2>
+      <div id="gal-grid"></div>
+      <div class="row">
+        <button id="btn-gal-intro" class="btn">▶ 開場劇情</button>
+        <button id="btn-gal-ending" class="btn">▶ 結局劇情</button>
+      </div>
+      <div class="row">
+        <button id="btn-gal-birthday" class="btn primary">🎂 生日合照</button>
+        <button id="btn-gal-credits" class="btn">製作名單</button>
+        <button id="btn-gal-home" class="btn">回首頁</button>
+      </div>
+    </div>
+    <div id="gal-view" class="hidden">
+      <img id="gal-img" alt="">
+      <div id="gal-caption"></div>
+      <div class="row">
+        <button id="btn-gal-prev" class="btn">◀ 上一張</button>
+        <button id="btn-gal-close" class="btn primary">關閉</button>
+        <button id="btn-gal-next" class="btn">下一張 ▶</button>
+      </div>
     </div>
   </section>
 
@@ -123,7 +152,11 @@
       <h1>幫彥棠吸出來</h1>
       <div id="credits-heroes"></div>
       <div id="credits-list"></div>
-      <button id="btn-home" class="btn primary">回首頁</button>
+      <div class="row">
+        <button id="btn-cr-birthday" class="btn primary">🎂 生日合照</button>
+        <button id="btn-cr-gallery" class="btn">精彩回顧</button>
+        <button id="btn-home" class="btn">回首頁</button>
+      </div>
     </div>
   </section>
 

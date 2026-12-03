@@ -64,6 +64,7 @@
   // 最後的結局畫面：合照＋生日快樂＋彩帶
   function birthday() {
     show("birthday");
+    unlockGallery();
     const colors = ["#ff5252", "#ffd54f", "#69f0ae", "#40c4ff", "#ff80ab", "#ffffff"];
     $("bd-confetti").replaceChildren(...Array.from({ length: 70 }, (_, i) => {
       const p = document.createElement("i");
@@ -82,6 +83,56 @@
   }
   $("btn-bd-credits").addEventListener("click", credits);
   $("btn-bd-home").addEventListener("click", () => { show("title"); music("music.mp3"); });
+
+  // ───── 精彩回顧 ─────
+  const PICTURES = [
+    ["封面", "assets/cover.jpg"],
+    ["宇宙銀河", "assets/galaxy.jpg"],
+    ["幹什麼車", "assets/ship.png"],
+    ["任務一", "assets/level1.jpg"],
+    ["任務二", "assets/level2.jpg"],
+    ["任務成功", "assets/victory.jpg"],
+    ["生日合照", "assets/ending.jpg"]
+  ];
+  let picture = 0;
+  function showPicture(i) {
+    picture = (i + PICTURES.length) % PICTURES.length;
+    $("gal-img").src = PICTURES[picture][1];
+    $("gal-img").alt = PICTURES[picture][0];
+    $("gal-caption").textContent = `${PICTURES[picture][0]}（${picture + 1}／${PICTURES.length}）`;
+    $("gal-view").classList.remove("hidden");
+  }
+  function gallery() {
+    show("gallery");
+    $("gal-view").classList.add("hidden");
+    $("gal-grid").replaceChildren(...PICTURES.map(([name, src], i) => {
+      const b = document.createElement("button");
+      b.className = "gal-card";
+      b.innerHTML = `<img src="${src}" alt=""><span>${name}</span>`;
+      b.addEventListener("click", () => showPicture(i));
+      return b;
+    }));
+  }
+  // 看過結局後，首頁才出現回顧按鈕（避免生日驚喜提早破梗）
+  function unlockGallery() {
+    try { localStorage.setItem("cleared", "1"); } catch (e) { /* 存不了就算了 */ }
+    $("btn-title-gallery").classList.remove("hidden");
+  }
+  try { if (localStorage.getItem("cleared")) $("btn-title-gallery").classList.remove("hidden"); } catch (e) { /* 同上 */ }
+  const replay = scenes => { show("story"); music("music2.mp3"); Story.play(scenes, gallery); };
+  const on = (id, fn) => $(id).addEventListener("click", fn);
+  on("btn-bd-gallery", gallery);
+  on("btn-cr-gallery", gallery);
+  on("btn-title-gallery", gallery);
+  on("btn-cr-birthday", birthday);
+  on("btn-gal-birthday", birthday);
+  on("btn-gal-credits", credits);
+  on("btn-gal-home", () => { show("title"); music("music.mp3"); });
+  on("btn-gal-intro", () => replay(CONFIG.intro));
+  on("btn-gal-ending", () => replay(CONFIG.ending));
+  on("btn-gal-prev", () => showPicture(picture - 1));
+  on("btn-gal-next", () => showPicture(picture + 1));
+  on("btn-gal-close", () => $("gal-view").classList.add("hidden"));
 
   // 聲音開關（音樂與打字音效），記住上次的選擇
   let soundOn = true;
@@ -134,13 +185,14 @@
     $("btn-start").textContent = "開始任務";
     requestAnimationFrame(loop);
     if (location.hash === "#birthday") birthday();        // 網址加 #birthday 可以直接看結局畫面
+    if (location.hash === "#gallery") gallery();
   });
 })();
 
 // 防止手機（iOS／LINE 內建瀏覽器）手指按著畫面時整頁被往下拉：
 // 除了可捲動的說明視窗，其他地方一律擋掉 touchmove 與縮放手勢
 (() => {
-  const scrollable = el => el.closest && el.closest(".panel, #credits-box, #select-list");
+  const scrollable = el => el.closest && el.closest(".panel, #credits-box, #select-list, #gal-wrap");
   const stop = e => { if (!scrollable(e.target)) e.preventDefault(); };
   document.addEventListener("touchmove", stop, { passive: false });
   document.addEventListener("touchstart", e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });

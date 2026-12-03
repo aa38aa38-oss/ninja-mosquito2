@@ -282,16 +282,6 @@ const Art = (() => {
       ${body("up", true)}`);
   }
 
-  function reliefSVG() {
-    return wrap(1600, 900, `
-      <defs><radialGradient id="s" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#fff8d6"/><stop offset="0.5" stop-color="#7fd0f5"/><stop offset="1" stop-color="#2a6cb8"/></radialGradient></defs>
-      <rect width="1600" height="900" fill="url(#s)"/>
-      <path d="M520 900 Q540 660 720 636 L880 636 Q1060 660 1080 900Z" fill="#43a047" stroke="#16401a" stroke-width="8"/>
-      <path d="M750 530 H850 L854 646 Q800 700 746 646Z" fill="#e8b48a" stroke="#3a2418" stroke-width="7"/>
-      ${face(800, 400, 1.05, true)}
-      <g fill="#fff" opacity="0.9" font-family="sans-serif" font-size="70" text-anchor="middle"><text x="470" y="260">✦</text><text x="1120" y="200">✧</text><text x="1180" y="520">✦</text><text x="400" y="560">✧</text></g>`);
-  }
-
   // ───────── 圖片載入：assets 有檔就用檔案，沒有就用內建圖 ─────────
   const sources = {};   // key → 可用網址
   const images = {};    // key → 已載入的 Image
@@ -326,7 +316,6 @@ const Art = (() => {
       resolve("planet", "planet", planetSVG()),
       resolve("ship", "ship", shipSVG()),
       resolve("ade", "ade", adeSVG()),
-      resolve("relief", "relief", reliefSVG()),
       resolve("level1", "level1", level1SVG()),
       resolve("level2", "level2", level2SVG())
     ];

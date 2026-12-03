@@ -190,3 +190,23 @@ body:has(#screen-game.active) #btn-sound-menu.sound-toggle { display: none; }
 @keyframes bd-fall { from { transform: translateY(-20px) rotate(0) rotateX(0); } to { transform: translateY(105vh) rotate(540deg) rotateX(720deg); } }
 @keyframes bd-pop { from { transform: scale(.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes bd-beat { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+/* 破關畫面：慶祝圖完整呈現，背後用同一張模糊鋪滿 */
+.shot.relief { background: #1b2a4a; }
+.shot .victory-bg { position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); object-fit: cover; filter: blur(18px) brightness(.55); }
+.shot .victory { position: absolute; left: 0; right: 0; top: 52px; bottom: 24%; width: 100%; height: calc(76% - 52px); object-fit: contain; animation: victory-in 7s ease-out both; }
+@keyframes victory-in { from { transform: scale(.92); } to { transform: scale(1.03); } }
+/* 精彩回顧 */
+#btn-title-gallery.hidden { display: none; }
+#gal-wrap { position: absolute; inset: 0; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 62px 12px 24px; box-sizing: border-box; }
+#gal-wrap h2 { margin: 0; color: #ffd54f; letter-spacing: .2em; }
+#gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; width: min(100%, 640px); }
+.gal-card { padding: 5px; border-radius: 12px; border: 2px solid rgba(255,213,79,.6); background: rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 4px; font-weight: 900; }
+.gal-card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #fff; }
+#screen-gallery .row, #screen-credits .row, #bd-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#screen-gallery .row .btn, #screen-credits .row .btn, #bd-buttons .btn { padding-left: 16px; padding-right: 16px; font-size: 15px; letter-spacing: .05em; margin: 0; min-width: 0; width: auto; }
+#gal-view { position: absolute; inset: 0; z-index: 20; background: rgba(5,0,16,.96); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 58px 8px 16px; box-sizing: border-box; }
+#gal-view.hidden { display: none; }
+#gal-img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+#gal-img[src$="ship.png"] { background: #fff; border-radius: 12px; }
+#gal-caption { font-weight: 900; color: #ffd54f; }
