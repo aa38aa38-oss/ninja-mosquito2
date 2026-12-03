@@ -67,11 +67,13 @@
 
   // 聲音開關（音樂與打字音效），記住上次的選擇
   let soundOn = true;
+  const ICON_ON = '<svg viewBox="0 0 68 64" aria-hidden="true"><path d="M4 22h12L32 8v48L16 42H4z" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M38 24q7 8 0 16"/><path d="M45 17q13 15 0 30"/><path d="M52 11q19 21 0 42"/></g></svg>';
+  const ICON_OFF = '<svg viewBox="0 0 68 64" aria-hidden="true"><path d="M4 22h12L32 8v48L16 42H4z" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M38 24q7 8 0 16"/><path d="M45 17q13 15 0 30"/><path d="M52 11q19 21 0 42"/></g><path d="M12 4L60 60" stroke="#fff" stroke-width="11" fill="none"/><path d="M12 4L60 60" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/></svg>';
   try { soundOn = localStorage.getItem("sound") !== "off"; } catch (e) { /* 無痕模式等 */ }
   function applySound() {
     window.soundOn = soundOn;
     bgm.muted = !soundOn;
-    document.querySelectorAll(".sound-toggle").forEach(b => { b.textContent = soundOn ? "🔊" : "🔇"; b.setAttribute("aria-label", soundOn ? "關閉音樂" : "開啟音樂"); });
+    document.querySelectorAll(".sound-toggle").forEach(b => { b.innerHTML = soundOn ? ICON_ON : ICON_OFF; b.setAttribute("aria-label", soundOn ? "關閉音樂" : "開啟音樂"); });
   }
   document.querySelectorAll(".sound-toggle").forEach(b => b.addEventListener("click", e => {
     e.stopPropagation();

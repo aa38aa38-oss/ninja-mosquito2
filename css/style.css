@@ -169,3 +169,8 @@ body:has(#screen-story.active) #btn-sound-menu { top: 56px; }
 }
 #cutin-title { position: absolute; top: 7%; z-index: 3; }
 #cutin-name { position: absolute; bottom: 8%; z-index: 3; }
+
+/* 音量鍵：白底黑色喇叭圖示 */
+.btn.sound-toggle { display: flex; align-items: center; justify-content: center; width: 48px; height: 40px; padding: 0; background: #f7f7f7; color: #111; border: 2px solid rgba(0,0,0,.35); border-radius: 12px; opacity: .92; }
+.sound-toggle svg { width: 30px; height: 28px; pointer-events: none; }
+body:has(#screen-game.active) #btn-sound-menu.sound-toggle { display: none; }
