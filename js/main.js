@@ -65,6 +65,23 @@
     });
   }
 
+  // 聲音開關（音樂與打字音效），記住上次的選擇
+  let soundOn = true;
+  try { soundOn = localStorage.getItem("sound") !== "off"; } catch (e) { /* 無痕模式等 */ }
+  function applySound() {
+    window.soundOn = soundOn;
+    bgm.muted = !soundOn;
+    document.querySelectorAll(".sound-toggle").forEach(b => { b.textContent = soundOn ? "🔊" : "🔇"; b.setAttribute("aria-label", soundOn ? "關閉音樂" : "開啟音樂"); });
+  }
+  document.querySelectorAll(".sound-toggle").forEach(b => b.addEventListener("click", e => {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    try { localStorage.setItem("sound", soundOn ? "on" : "off"); } catch (err) { /* 存不了就算了 */ }
+    applySound();
+    if (soundOn && bgm.src) bgm.play().catch(() => {});
+  }));
+  applySound();
+
   Game.init({
     onWin: i => (i + 1 < CONFIG.levels.length ? playLevel(i + 1) : ending()),
     onHome: () => { show("title"); music("music.mp3"); }

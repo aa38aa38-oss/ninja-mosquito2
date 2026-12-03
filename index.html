@@ -8,13 +8,14 @@
 </head>
 <body>
   <audio id="bgm" loop preload="auto"></audio>
+  <button id="btn-sound-menu" class="btn small sound-toggle">🔊</button>
 
   <!-- 首頁 -->
   <section id="screen-title" class="screen active">
     <img id="cover" src="assets/cover.jpg" alt="">
     <div class="title-box">
       <div class="title-top">
-        <div class="title-sub">基友特戰隊・出擊</div>
+        <div class="title-sub">吸友特戰隊・出擊</div>
         <h1>幫彥棠吸出來</h1>
       </div>
       <div id="title-heroes"></div>
@@ -33,7 +34,8 @@
         <p><b>✋ 癢度</b>：滿了那個部位會挨巴掌，放開快飛走！</p>
         <p><b>🗺 小地圖</b>：左上角是整張照片，白框是你目前看到的範圍。</p>
         <p><b>☠</b> 標示的地方不能吸。</p>
-        <p><b>🌟 大招</b>：集滿後點擊召喚 4 位基友，一人一個部位同時吸。</p>
+        <p><b>🌟 大招</b>：集滿後按一下，五位吸友直接衝出去一起吸。</p>
+        <p><b>⚡ 瞬間移動</b>：吸出一些血後覺醒。按 ⚡ 朝移動方向衝出去閃攻擊（電腦：右鍵／Shift）。</p>
         <p class="keys">電腦：方向鍵／WASD 移動，按住空白鍵吸血，L 大招</p>
         <button id="btn-help-close" class="btn primary">收到！</button>
       </div>
@@ -78,6 +80,8 @@
     <button id="btn-pause" class="btn small">❚❚</button>
     <button id="btn-ult"></button>
     <button id="btn-suck"><b>💉</b><span>吸血</span></button>
+    <button id="btn-dash" class="hidden"><b>⚡</b><span>瞬移</span></button>
+    <button id="btn-sound" class="btn small sound-toggle">🔊</button>
 
     <div id="say"></div>
 

@@ -177,7 +177,7 @@ const Art = (() => {
       <path d="M358 126 H430 Q486 138 496 196 V232 Q496 246 482 246 H358Z" fill="#d1c4e9" stroke="#f3e5f5" stroke-width="7"/>
       <path d="M376 144 H424 Q462 154 472 188 H376Z" fill="#80deea" stroke="#1a237e" stroke-width="4"/>
       <ellipse cx="212" cy="96" rx="70" ry="38" fill="#b3e5fc" fill-opacity="0.85" stroke="#f3e5f5" stroke-width="6"/>
-      <text x="227" y="190" font-size="38" text-anchor="middle" fill="#ffd54f" font-family="sans-serif" font-weight="900">基友特戰隊</text>
+      <text x="227" y="190" font-size="38" text-anchor="middle" fill="#ffd54f" font-family="sans-serif" font-weight="900">吸友特戰隊</text>
       <path d="M130 212 H324" stroke="#ffd54f" stroke-width="7" stroke-linecap="round"/>
       ${wheel(150)}${wheel(272)}${wheel(425)}`);
   }

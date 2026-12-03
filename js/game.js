@@ -7,7 +7,9 @@ const Game = (() => {
   const W = 720;                       // 畫面寬度（遊戲座標），整體等比縮放
   let H = 1280;                        // 畫面高度，隨手機長寬比加長 (1280~1560)
   const MAP_W = 3520;                  // 地圖寬度：照片放大成這麼寬，畫面一次只看得到約 1/5
-  const HERO = 178, SPEED = 860;
+  const HERO = 178, SPEED = 1150;
+  const DASH_DIST = 460, DASH_TIME = 0.14, DASH_CD = 2.5, DASH_UNLOCK = 12;   // 瞬間移動：距離、衝刺秒數、冷卻、覺醒所需吸出量
+  let learnedDash = false;                                                  // 覺醒過一次，之後的任務與重玩都保留
   const MINI_W = 150;
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -40,6 +42,7 @@ const Game = (() => {
       invincible: 0, dizzy: 0, stuck: 0, interrupted: 0, glare: 0, zoneVis: 0, vx: 0, vy: 0, face: 1,
       body: L.body ? { x: L.body[0] * mapW, y: L.body[1] * mapH, w: L.body[2] * mapW, h: L.body[3] * mapH } : null,
       shake: 0, freeze: 0, flash: 0,
+      dash: learnedDash, dashT: 0, dashCD: 0, ldx: 1, ldy: 0, ghosts: [],
       phase: "play", phaseT: 0, summoned: 0, deadT: 0,
       hurts: 0, bestDepth: 0,
       paused: true
@@ -260,43 +263,28 @@ const Game = (() => {
     }
   }
 
-  // ───────── 合體大招：點擊召喚 4 位基友 ─────────
+  // ───────── 合體大招：五人直接衝出螢幕去吸血 ─────────
   function ultimate() {
     if (!G || G.paused || G.phase !== "play" || G.ult < 100) return;
     G.ult = 0;
     G.phase = "cutin";
-    G.phaseT = 3.6;
-    G.summoned = 0;
+    G.phaseT = 0.85;
+    G.summoned = 4;
+    G.dashT = 0;
     stopSuck();
     releaseInput();
-    const buddies = CONFIG.heroes.map((h, i) => i).filter(i => i !== G.heroIndex);
-    const card = (i, leader) => {
-      const h = CONFIG.heroes[i], b = document.createElement("button");
-      b.className = leader ? "buddy leader joined" : "buddy";
-      b.innerHTML = `<img src="${Art.src(`${h.id}:pose`)}" alt=""><span>${leader ? h.name : "點我召喚"}</span>`;
-      if (!leader) b.addEventListener("pointerdown", e => { e.preventDefault(); join(b, h); });
-      return b;
-    };
-    $("cutin-heroes").replaceChildren(card(G.heroIndex, true), ...buddies.map(i => card(i, false)));
-    $("cutin-title").textContent = "快點擊召喚基友！";
-    $("cutin-name").textContent = "";
+    const order = [G.heroIndex, ...CONFIG.heroes.map((h, i) => i).filter(i => i !== G.heroIndex)];
+    $("cutin-heroes").replaceChildren(...order.map((i, n) => {
+      const img = document.createElement("img");
+      img.className = `rush r${n}`;
+      img.src = Art.src(`${CONFIG.heroes[i].id}:pose`);
+      img.alt = "";
+      return img;
+    }));
+    $("cutin-title").textContent = "全員出擊！！";
+    $("cutin-name").textContent = CONFIG.ultName;
     $("cutin").classList.remove("hidden");
     updateButtons();
-  }
-
-  function join(button, hero) {
-    if (!G || G.phase !== "cutin" || button.classList.contains("joined")) return;
-    button.classList.add("joined");
-    button.querySelector("span").textContent = hero.shout;
-    if (++G.summoned >= 4) {
-      $("cutin-title").textContent = "全員到齊！！";
-      $("cutin-name").textContent = CONFIG.ultName;
-      G.phaseT = 1.1;
-    }
-  }
-  function summonNext() {
-    const b = document.querySelector("#cutin-heroes .buddy:not(.joined)");
-    if (b) b.dispatchEvent(new PointerEvent("pointerdown"));
   }
 
   // 每位到場的隊員各佔附近的一個部位同時開吸
@@ -311,14 +299,15 @@ const Game = (() => {
     const pool = G.zones.filter(z => !z.poison && !z.neutral).sort((a, b) => near(a) - near(b));
     const targets = pool.slice(0, 5);
     for (const z of targets) Object.assign(z, { itch: 0, swollen: 0, slapping: false, blood: 100 });
-    const allies = CONFIG.heroes.map((h, i) => i).filter(i => i !== G.heroIndex).slice(0, G.summoned);
+    const allies = CONFIG.heroes.map((h, i) => i).filter(i => i !== G.heroIndex);
     G.squad = [G.heroIndex, ...allies].map((i, n) => ({
       hero: CONFIG.heroes[i], zone: targets[n % targets.length],
-      from: { x: G.cam.x + (n % 2 ? W + 120 : -120), y: G.cam.y + rand(300, H - 300) }
+      from: { x: G.x + Math.cos(n * 1.2566 - 1.5708) * 260, y: G.y + Math.sin(n * 1.2566 - 1.5708) * 260 }   // 從畫面中央一起衝出
     }));
-    G.squad[0].from = { x: G.x, y: G.y };
     G.flash = 0;
-    text(G.x, G.y - 220, G.summoned >= 4 ? "五重大吸引！！！" : `${G.summoned + 1} 人合體！`, "#ffd54f", 66, 1.6);
+    G.shake = 0.5;
+    for (const m of G.squad) burst(m.from.x, m.from.y, m.hero.accent, 16, 520);
+    text(G.x, G.y - 220, "五重大吸引！！！", "#ffd54f", 66, 1.4);
   }
 
   function updateUltFire(dt) {
@@ -389,6 +378,7 @@ const Game = (() => {
     G.shake = Math.max(0, G.shake - dt);
     G.flash = Math.max(0, G.flash - dt);
     G.glare = Math.max(0, G.glare - dt);
+    G.ghosts = G.ghosts.filter(g => (g.t -= dt) > 0);
   }
 
   function update(dt) {
@@ -411,7 +401,29 @@ const Game = (() => {
     }
   }
 
+  // ───────── 瞬間移動 ─────────
+  function dash() {
+    if (!G || G.paused || G.phase !== "play" || !G.dash || G.dashCD > 0 || G.stuck > 0) return;
+    let dx = G.ldx, dy = G.ldy;
+    if (input.pointer !== null && Math.hypot(input.jx || 0, input.jy || 0) > 8) { dx = input.jx; dy = input.jy; }
+    const m = Math.hypot(dx, dy) || 1, flip = G.dizzy > 0 ? -1 : 1;
+    G.dashX = dx / m * flip; G.dashY = dy / m * flip;
+    if (input.pointer !== null) { G.dashX = dx / m; G.dashY = dy / m; }
+    G.dashT = DASH_TIME;
+    G.dashCD = DASH_CD;
+    G.invincible = Math.max(G.invincible, 0.45);
+    stopSuck();
+    burst(G.x, G.y, "#80d8ff", 18, 420);
+  }
+  function awaken() {
+    learnedDash = true;
+    G.dash = true;
+    burst(G.x, G.y, "#80d8ff", 40, 600);
+    dialog("⚡ 覺醒新技能！", "吸到了彥棠的精華液，覺醒了一個新技能！\n\n【瞬間移動】\n按 ⚡ 按鈕，朝原本移動的方向瞬間衝出去，用來閃掉突然打來的攻擊。冷卻 2.5 秒。\n\n電腦：滑鼠右鍵或 Shift 鍵", [["覺醒！", resume]]);
+  }
+
   function updatePlay(dt) {
+    G.dashCD = Math.max(0, G.dashCD - dt);
     for (const k of ["invincible", "dizzy", "stuck", "interrupted"]) G[k] = Math.max(0, G[k] - dt);
 
     // 移動：吸血中固定在區塊上
@@ -419,7 +431,13 @@ const Game = (() => {
     const kx = (has("arrowright", "d") ? 1 : 0) - (has("arrowleft", "a") ? 1 : 0);
     const ky = (has("arrowdown", "s") ? 1 : 0) - (has("arrowup", "w") ? 1 : 0);
     const flip = G.dizzy > 0 ? -1 : 1;
-    if (G.stuck <= 0 && !G.sucking) {
+    const ox = G.x, oy = G.y;
+    if (G.dashT > 0) {
+      const step = DASH_DIST / DASH_TIME * Math.min(dt, G.dashT);
+      G.dashT -= dt;
+      G.ghosts.push({ x: G.x, y: G.y, t: 0.3 });
+      G.x += G.dashX * step; G.y += G.dashY * step;
+    } else if (G.stuck <= 0 && !G.sucking) {
       let jx = 0, jy = 0;
       if (input.pointer !== null) {                       // 搖桿：偏移量決定速度（8 像素內不動，約 70 像素達最高速）
         const m = Math.hypot(input.jx || 0, input.jy || 0);
@@ -447,10 +465,13 @@ const Game = (() => {
       if (Math.abs(G.vx) > 60) G.face = G.vx > 0 ? 1 : -1;
     }
     G.px = G.x; G.py = G.y;
+    const mv = Math.hypot(G.x - ox, G.y - oy);                 // 記住最後的移動方向給瞬間移動用
+    if (mv > 2 && G.dashT <= 0) { G.ldx = (G.x - ox) / mv; G.ldy = (G.y - oy) / mv; }
 
-    updateSuck(dt);
+    if (G.dashT <= 0) updateSuck(dt);
     if (G.phase !== "play") return;
     if (G.blood >= 100) return cheer();
+    if (!G.dash && G.blood >= DASH_UNLOCK) return awaken();
     updateZones(dt);
 
     if ((G.hazardT -= dt) <= 0) {
@@ -467,10 +488,14 @@ const Game = (() => {
     suck.classList.toggle("down", playing && holding());
     suck.classList.toggle("onzone", playing && !!zoneAt(G.x, G.y));
     ult.classList.toggle("hidden", !playing);
+    const dashBtn = $("btn-dash");
+    dashBtn.classList.toggle("hidden", !playing || !G.dash);
+    dashBtn.classList.toggle("ready", G.dashCD <= 0);
+    dashBtn.style.setProperty("--cd", `${(1 - G.dashCD / DASH_CD) * 360}deg`);
     const ready = G.ult >= 100;
     ult.classList.toggle("ready", ready);
     ult.style.setProperty("--fill", `${G.ult}%`);
-    const label = ready ? "召喚基友" : `${Math.floor(G.ult)}%`;
+    const label = ready ? "召喚吸友" : `${Math.floor(G.ult)}%`;
     if (ult.dataset.label !== label) {
       ult.dataset.label = label;
       ult.innerHTML = `<b>🌟</b><span>${label}</span>`;
@@ -499,6 +524,10 @@ const Game = (() => {
     put("btn-pause", 12, 0, 100);
     put("btn-suck", 16, 18);
     put("btn-ult", 240, 22);
+    put("btn-sound", 12, 0, 220);
+    const dashEl = $("btn-dash");                 // 瞬間移動鈕疊在吸血鈕正上方
+    dashEl.style.right = `${view.ox + 16 * view.s + 8}px`;
+    dashEl.style.bottom = `${view.oy + 18 * view.s + ($("btn-suck").offsetHeight || 108) + 16}px`;
   }
 
   function label(str, x, y, color, size = 28, tilt = 0) {
@@ -543,7 +572,16 @@ const Game = (() => {
     ctx.translate(Math.sin(t * 83) * shake, Math.cos(t * 71) * shake);
 
     ctx.save();
-    ctx.translate(-cam.x, -cam.y);                  // 以下都是地圖座標
+    let z = 1, fx = cam.x + W / 2, fy = cam.y + H / 2;
+    if (G.phase === "fire") {                       // 大招：鏡頭拉遠，讓五位隊員同時開吸的畫面全部入鏡
+      const xs = G.squad.flatMap(m => [m.zone.x, m.zone.x + m.zone.w]), ys = G.squad.flatMap(m => [m.zone.y, m.zone.y + m.zone.h]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const k2 = clamp((2.6 - G.phaseT) / 0.45, 0, 1) * clamp(G.phaseT / 0.25, 0, 1);
+      z = 1 + (Math.min(1, (W - 120) / (x1 - x0 + 200), (H - 340) / (y1 - y0 + 200)) - 1) * k2;
+      fx += ((x0 + x1) / 2 - fx) * k2; fy += ((y0 + y1) / 2 - fy) * k2;
+    }
+    G.viewZ = z;
+    ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-fx, -fy);   // 以下都是地圖座標
     drawMap(t);
     if (G.sucking) drawSuction(t);
     drawBites();
@@ -645,7 +683,7 @@ const Game = (() => {
   function drawZonesInner(t) {
     const aimed = G.phase === "play" ? zoneAt(G.x, G.y) : null, c = G.cam;
     for (const z of G.zones) {
-      if (z.x + z.w < c.x - 60 || z.x > c.x + W + 60 || z.y + z.h < c.y - 60 || z.y > c.y + H + 60) continue;
+      if (G.phase !== "fire" && (z.x + z.w < c.x - 60 || z.x > c.x + W + 60 || z.y + z.h < c.y - 60 || z.y > c.y + H + 60)) continue;
       const hot = G.hot === z, on = aimed === z, cx = z.x + z.w / 2, cy = z.y + z.h / 2;
       const bad = z.neutral || z.poison || z.swollen > 0 || z.blood <= 0;       // 不能吸（或現在吸不到）
       const color = z.poison ? "#76ff03" : bad ? "#78909c" : hot ? "#ffd54f" : ["", "#ff8a80", "#ff5252", "#ff1744"][z.grade];
@@ -789,6 +827,13 @@ const Game = (() => {
       const pick = [["e", 0], ["se", 0], ["s", 0], ["se", 1], ["e", 1], ["ne", 1], ["n", 0], ["ne", 0]][s];
       if (meta && meta[pick[0]] && Art.img(`${G.hero.id}:${pick[0]}`)) { frame = pick[0]; flip = !!pick[1]; }
     }
+    if (meta) for (const g of G.ghosts) {                       // 瞬間移動的殘影
+      ctx.save();
+      ctx.globalAlpha = g.t * 2.2;
+      ctx.shadowColor = "#40c4ff"; ctx.shadowBlur = 30;
+      drawFrame(G.hero, frame, g.x, g.y, size / 360, flip);
+      ctx.restore();
+    }
     ctx.save();
     ctx.shadowColor = sucking ? "#ff1744" : G.hero.accent;
     ctx.shadowBlur = sucking ? 36 : 20;
@@ -813,7 +858,7 @@ const Game = (() => {
       ctx.save();
       ctx.shadowColor = m.hero.accent;
       ctx.shadowBlur = 34;
-      mosquito(m.hero, arrive < 1 ? "fly1" : "suck", x, y, HERO * (1.05 + 0.1 * Math.sin(t * 20 + i)));
+      mosquito(m.hero, arrive < 1 ? "fly1" : "suck", x, y, HERO * (1.05 + 0.1 * Math.sin(t * 20 + i) + (1 - e) * 1.4) / Math.sqrt(G.viewZ || 1));
       ctx.restore();
     });
   }
@@ -894,6 +939,7 @@ const Game = (() => {
   canvas.addEventListener("pointerdown", e => {
     e.preventDefault();
     if (e.pointerType === "mouse") {
+      if (e.button === 2) { mouseMove(e); dash(); return; }
       if (!G || G.paused || e.button !== 0) return;
       mouseMove(e);
       input.mouseDown = true;
@@ -940,6 +986,7 @@ const Game = (() => {
   suckBtn.addEventListener("lostpointercapture", suckEnd);
 
   $("btn-ult").addEventListener("pointerdown", e => { e.preventDefault(); ultimate(); });
+  $("btn-dash").addEventListener("pointerdown", e => { e.preventDefault(); dash(); });
   $("screen-game").addEventListener("contextmenu", e => e.preventDefault());
   $("btn-pause").addEventListener("click", pause);
 
@@ -947,7 +994,8 @@ const Game = (() => {
     if (!G || G.paused) return;
     const k = e.key.toLowerCase();
     if (k === " " || k.startsWith("arrow")) e.preventDefault();
-    if (k === "l") G.phase === "cutin" ? summonNext() : ultimate();
+    if (k === "l") ultimate();
+    else if (k === "shift" || k === "k") dash();
     else if (k === "escape" || k === "p") pause();
     else input.keys.add(k);
   });
@@ -958,7 +1006,7 @@ const Game = (() => {
 
   return {
     init: h => { handlers = h; },
-    start, update, render, ultimate, summonNext, spawnHazard, zoneAt,
+    start, update, render, ultimate, dash, spawnHazard, zoneAt,
     threat: (x, y) => Attacks.threat(G, x, y),
     get state() { return G; },
     input

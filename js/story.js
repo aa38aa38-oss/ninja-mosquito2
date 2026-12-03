@@ -6,7 +6,7 @@ const Story = (() => {
   let timer = null, clock = null, done = null, startedAt = 0, audio = null;
 
   function tick() {
-    if (!audio) return;
+    if (!audio || window.soundOn === false) return;
     const osc = audio.createOscillator(), gain = audio.createGain();
     osc.type = "square";
     osc.frequency.value = 1500 + Math.random() * 300;

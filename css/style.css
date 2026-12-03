@@ -105,7 +105,7 @@ img { -webkit-user-drag: none; }
 #say.show { animation: say 2.4s ease both; }
 @keyframes say { 0% { opacity: 0; scale: .5; } 10%, 80% { opacity: .95; scale: 1; } 100% { opacity: 0; scale: 1; } }
 
-/* 大招：點擊召喚基友 */
+/* 大招：點擊召喚吸友 */
 #cutin { position: absolute; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(8,0,24,.9); overflow: hidden; }
 .speedlines { position: absolute; inset: -50%; pointer-events: none; background: repeating-conic-gradient(from 0deg, rgba(255,213,79,.25) 0 2deg, transparent 2deg 9deg); animation: spin 1.8s linear infinite; }
 @keyframes spin { to { transform: rotate(60deg); } }
@@ -142,3 +142,30 @@ img { -webkit-user-drag: none; }
   #select-list { max-width: 420px; }
   #preview-quote { display: none; }
 }
+
+/* 聲音開關：遊戲中放在暫停鈕下方，其他畫面固定在左上角 */
+#btn-sound { position: absolute; z-index: 35; opacity: .85; }
+#btn-sound-menu { position: fixed; z-index: 90; left: 10px; top: calc(10px + env(safe-area-inset-top)); opacity: .85; }
+body:has(#screen-game.active) #btn-sound-menu { display: none; }
+body:has(#screen-story.active) #btn-sound-menu { top: 56px; }
+/* 瞬間移動鈕：外圈是冷卻進度 */
+#btn-dash { --cd: 360deg; position: absolute; z-index: 36; width: 74px; height: 74px; border-radius: 50%; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; line-height: 1.2; touch-action: none; color: #fff; background: radial-gradient(circle, #14324a 56%, transparent 58%), conic-gradient(#40c4ff var(--cd), rgba(255,255,255,.18) 0); }
+#btn-dash b { font-size: 26px; }
+#btn-dash.ready { background: radial-gradient(circle, #29b6f6 0, #01579b 56%, transparent 58%), conic-gradient(#b3e5fc 360deg, transparent 0); box-shadow: 0 0 22px 4px rgba(64,196,255,.8); }
+#btn-dash.hidden { display: none; }
+/* 大招：五人從中央衝出螢幕 */
+#cutin-heroes { position: static; display: block; width: auto; }
+.rush { position: absolute; left: 50%; top: 50%; width: min(52vw, 250px, 34vh); pointer-events: none; filter: drop-shadow(0 0 18px #ffd54f); animation: rush .85s cubic-bezier(.15,.8,.35,1) both; }
+.rush.r0 { --x: 0vw;   --y: 4vh;   z-index: 2; }
+.rush.r1 { --x: -27vmin; --y: -20vh; }
+.rush.r2 { --x: 27vmin;  --y: -20vh; }
+.rush.r3 { --x: -29vmin; --y: 24vh; }
+.rush.r4 { --x: 29vmin;  --y: 24vh; }
+@keyframes rush {
+  0%   { transform: translate(-50%, -50%) scale(.1); opacity: 0; }
+  45%  { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1); opacity: 1; }
+  75%  { transform: translate(calc(-50% + var(--x) * 1.15), calc(-50% + var(--y) * 1.15)) scale(1.12); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--x) * 2.6), calc(-50% + var(--y) * 2.4)) scale(2.4); opacity: 0; }
+}
+#cutin-title { position: absolute; top: 7%; z-index: 3; }
+#cutin-name { position: absolute; bottom: 8%; z-index: 3; }
